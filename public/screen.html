@@ -287,6 +287,31 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
 .aw .done div{display:flex;align-items:center;gap:10px;background:#000;box-shadow:0 0 0 3px var(--cyan);padding:8px 14px;font-weight:800;font-size:22px}
 .aw .done div .spr{width:36px;height:36px}
 .aw .wait{font-family:var(--px);font-size:30px;color:var(--cyan);margin-top:120px}
+.fin-in{position:absolute;inset:0;display:grid;grid-template-columns:1fr 480px;gap:50px;align-items:center}
+.fin-in .t1{font-family:var(--px);font-size:30px;color:var(--cyan);text-shadow:4px 4px 0 #003a5a}
+.fin-in .t2{font-family:var(--px);font-size:86px;line-height:1.2;color:var(--yellow);text-shadow:7px 7px 0 var(--pink),14px 14px 0 #3a0a4a;margin:24px 0}
+.fin-in .t3{font-weight:800;font-size:40px;line-height:1.3;text-shadow:3px 3px 0 #000}
+.fin-in .t3 b{color:var(--yellow)}
+.fin-in .t4{font-weight:800;font-size:28px;color:#c9d0ff;margin-top:22px;line-height:1.35}
+.fin-in .qrwin img{width:340px;height:340px}
+#glass{position:absolute;inset:0;width:100%;height:100%;z-index:70;pointer-events:none}
+.est{position:absolute;inset:20px 30px;display:flex;flex-direction:column;justify-content:center;gap:30px;padding:46px 70px}
+.est .q{font-size:64px}
+.est .unit{font-family:var(--px);font-size:22px;color:var(--cyan)}
+.guesses{display:flex;flex-direction:column;gap:10px}
+.guesses .g{display:grid;grid-template-columns:60px 1fr 260px 220px;align-items:center;gap:16px;font-weight:800;font-size:30px;background:#000;padding:8px 16px;box-shadow:0 0 0 3px var(--c);animation:slide .45s steps(5) both}
+.guesses .g .spr{width:44px;height:44px}
+.guesses .g .val{font-family:var(--px);font-size:24px;text-align:right}
+.guesses .g .df{font-family:var(--px);font-size:18px;color:var(--cyan);text-align:right}
+.guesses .g.best{background:var(--c);color:#000}.guesses .g.best .df{color:#000}
+.champ{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center}
+.champ .drum{font-family:var(--px);font-size:46px;color:var(--cyan);line-height:1.5}
+.champ .k{font-family:var(--px);font-size:40px;color:var(--yellow);text-shadow:5px 5px 0 var(--pink)}
+.champ .nm{font-weight:800;font-size:110px;line-height:1.05;text-shadow:6px 6px 0 #000;animation:popin .6s steps(6)}
+.champ .spr{width:230px;height:230px}
+.champ .rank{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.champ .rank div{display:flex;align-items:center;gap:10px;background:#000;padding:6px 14px;box-shadow:0 0 0 3px var(--c);font-weight:800;font-size:24px}
+.champ .rank .spr{width:32px;height:32px}
 /* Teams unten */
 #foot{position:absolute;left:80px;right:80px;top:808px;height:124px;display:flex;gap:22px;justify-content:center;z-index:6}
 .tb{flex:1 1 0;max-width:330px;min-width:0;background:#000;box-shadow:0 0 0 5px var(--c);padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
@@ -338,6 +363,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
     <div id="banner"></div>
     <div id="flash"><b></b></div>
     <canvas id="fx" width="902" height="492"></canvas>
+    <canvas id="glass" width="1804" height="984"></canvas>
     <div class="roll"></div><div class="crt"></div>
   </div>
 </div>
@@ -363,15 +389,16 @@ addEventListener('resize', fit); fit();
 // ---------- 8-Bit-Sound ----------
 let AC = null;
 function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } return AC; }
+const MASTER = 0.7; // Gesamtlautstärke der Effekte
 function tone(f, t0, dur, type = 'square', vol = .1, f2) {
-  const c = ac(); if (!c || c.state !== 'running') return;
+  const c = ac(); if (!c || c.state !== 'running') return; vol *= MASTER;
   const o = c.createOscillator(), g = c.createGain(); const t = c.currentTime + t0;
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur * .7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
 }
 function noise(t0, dur, vol = .12) {
-  const c = ac(); if (!c || c.state !== 'running') return;
+  const c = ac(); if (!c || c.state !== 'running') return; vol *= MASTER;
   const b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate); const d = b.getChannelData(0);
   let v = 0; for (let i = 0; i < d.length; i++) { if (i % 40 === 0) v = Math.random() * 2 - 1; d[i] = v; }
   const s = c.createBufferSource(); s.buffer = b; const g = c.createGain(); const t = c.currentTime + t0;
@@ -382,6 +409,9 @@ function seq(notes, step, type = 'square', vol = .09) { notes.forEach((n, k) => 
 const SFX = {
   jingle() { seq([72, 76, 79, 84, 0, 79, 84, 88], .09); seq([48, 0, 55, 0, 60, 0, 55, 60], .09, 'triangle', .14); },
   fanfare() { seq([67, 67, 67, 72, 0, 76, 74, 76, 79], .11); seq([43, 0, 50, 0, 48, 0, 50, 0, 55], .11, 'triangle', .15); },
+  drumroll() { for (let k = 0; k < 52; k++) noise(k * .065, .06, .05 + k * .0016); tone(N(36), 3.4, .5, 'triangle', .2); noise(3.4, .5, .14); },
+  crack() { tone(70, 0, .25, 'sine', .35, 40); noise(0, .12, .16); for (let k = 0; k < 4; k++) tone(2200 + Math.random() * 2500, .02 + k * .03, .12, 'sine', .05); },
+  shatter() { tone(60, 0, .4, 'sine', .4, 30); noise(0, .5, .22); for (let k = 0; k < 16; k++) tone(2500 + Math.random() * 4500, Math.random() * .7, .2 + Math.random() * .5, 'sine', .04 + Math.random() * .03); },
   buzz() { tone(110, 0, .5, 'square', .16); tone(116, 0, .5, 'sawtooth', .1); noise(0, .2, .08); },
   right() { seq([72, 76, 79, 84, 88, 91], .06, 'square', .1); tone(N(96), .36, .3, 'square', .07); },
   wrong() { seq([62, 61, 60], .14, 'square', .12); tone(N(48), .42, .5, 'square', .12, N(36)); },
@@ -449,6 +479,52 @@ function banner(t, title, sub, plainSub) {
   el.innerHTML = `<div class="bn">${t.avatar ? GN.sprite(t.avatar, 110) : ''}<div class="tx">${esc(title)}<small>${plainSub ? esc(sub) : esc(t.name) + ' ' + esc(sub)}</small></div></div>`;
   clearTimeout(el._t); el._t = setTimeout(() => el.innerHTML = '', 3500);
 }
+// ---------- Eingeschlagene Scheibe ----------
+function glassSequence() {
+  const cv = $('glass'), g = cv.getContext('2d'); const GW = 1804, GH = 984;
+  const hit = { x: GW * .5, y: GH * .46 };
+  const frost = () => {
+    const gr = g.createLinearGradient(0, 0, GW, GH); gr.addColorStop(0, 'rgb(205,230,255)'); gr.addColorStop(.5, 'rgb(170,205,240)'); gr.addColorStop(1, 'rgb(210,235,255)');
+    return gr;
+  };
+  const drawPane = (cracks) => {
+    g.clearRect(0, 0, GW, GH); g.fillStyle = frost(); g.fillRect(0, 0, GW, GH);
+    g.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 6; k++) { g.save(); g.translate(GW * (.1 + k * .17), 0); g.rotate(.5); g.fillRect(0, -200, 40, GH * 2); g.restore(); }
+    g.font = "120px 'Press Start 2P'"; g.textAlign = 'center'; g.fillStyle = 'rgba(30,50,110,.55)'; g.fillText('? ? ?', GW / 2, GH / 2 + 50);
+    g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3;
+    cracks.forEach(c => { g.beginPath(); g.moveTo(c[0][0], c[0][1]); c.forEach(p => g.lineTo(p[0], p[1])); g.stroke(); });
+  };
+  const crackSet = (n, len) => { const out = []; for (let k = 0; k < n; k++) { let a = Math.random() * Math.PI * 2, x = hit.x, y = hit.y; const pts = [[x, y]]; const L = len * (.5 + Math.random()); for (let d = 0; d < L; d += 40) { a += (Math.random() - .5) * .5; x += Math.cos(a) * 40; y += Math.sin(a) * 40; pts.push([x, y]); } out.push(pts); } return out; };
+  let cracks = [];
+  drawPane(cracks);
+  setTimeout(() => { cracks = cracks.concat(crackSet(7, 260)); drawPane(cracks); sfx('crack'); shake(); }, 900);
+  setTimeout(() => { cracks = cracks.concat(crackSet(12, 700)); drawPane(cracks); sfx('crack'); shake(); }, 1700);
+  setTimeout(() => {
+    sfx('shatter'); shake(); crt();
+    // Scherben: Ringe um den Einschlag, in Stücke geschnitten
+    const shards = []; const rings = [0, 90, 220, 420, 700, 1100, 1700]; const segs = 16;
+    for (let r = 0; r < rings.length - 1; r++) for (let s2 = 0; s2 < segs; s2++) {
+      const a0 = (s2 / segs) * Math.PI * 2 + (Math.random() - .5) * .2, a1 = ((s2 + 1) / segs) * Math.PI * 2 + (Math.random() - .5) * .2;
+      const r0 = rings[r], r1 = rings[r + 1];
+      const pts = [[Math.cos(a0) * r0, Math.sin(a0) * r0], [Math.cos(a1) * r0, Math.sin(a1) * r0], [Math.cos(a1) * r1, Math.sin(a1) * r1], [Math.cos(a0) * r1, Math.sin(a0) * r1]];
+      const cx2 = pts.reduce((a, p) => a + p[0], 0) / 4, cy2 = pts.reduce((a, p) => a + p[1], 0) / 4;
+      const dir = Math.atan2(cy2, cx2), sp = 6 + Math.random() * 10 + (6 - r) * 1.5;
+      shards.push({ pts: pts.map(p => [p[0] - cx2, p[1] - cy2]), x: hit.x + cx2, y: hit.y + cy2, vx: Math.cos(dir) * sp, vy: Math.sin(dir) * sp - 4, rot: 0, vr: (Math.random() - .5) * .25 });
+    }
+    const t0 = performance.now();
+    const step = (t) => {
+      const e = (t - t0) / 1000; g.clearRect(0, 0, GW, GH);
+      shards.forEach(sh => {
+        sh.vy += 1.1; sh.x += sh.vx; sh.y += sh.vy; sh.rot += sh.vr;
+        g.save(); g.translate(sh.x, sh.y); g.rotate(sh.rot); g.globalAlpha = Math.max(0, 1 - e / 1.6);
+        g.beginPath(); sh.pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+        g.fillStyle = 'rgba(200,228,255,.92)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 2; g.stroke(); g.restore();
+      });
+      if (e < 1.7) requestAnimationFrame(step); else g.clearRect(0, 0, GW, GH);
+    };
+    requestAnimationFrame(step); burst(180, W / 2, H * .46, 1.2);
+  }, 2500);
+}
 function flash(sym, color) { const f = $('flash'); const b = f.querySelector('b'); b.textContent = sym; b.style.color = color; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 
 // ---------- Schreibmaschine ----------
@@ -458,7 +534,7 @@ function typeIn(el, text) {
   el.textContent = ''; el.classList.add('caret'); let i = 0; const chars = [...text];
   typeTimer = setInterval(() => {
     i = Math.min(chars.length, i + 2); el.textContent = chars.slice(0, i).join('');
-    if (i % 4 === 0) sfx('blip');
+    if (i % 6 === 0) sfx('blip');
     if (i >= chars.length) { clearInterval(typeTimer); setTimeout(() => el.classList.remove('caret'), 900); }
   }, 30);
 }
@@ -492,10 +568,11 @@ function viewKey() { const it = S.item || {}; return [itemId(), S.revealed, it.c
 
 function render() {
   const rd = S.round;
-  $('hl').textContent = (rd && S.phase !== 'lobby' && S.phase !== 'final' && S.phase !== 'awards') ? `ROUND ${S.r + 1}/${S.nRounds}` : (S.phase === 'final' || S.phase === 'awards' ? 'GAME OVER' : 'INSERT COIN');
+  $('hl').textContent = (rd && rd.finale) ? 'FINAL STAGE' : (rd && S.phase !== 'lobby' && S.phase !== 'final' && S.phase !== 'awards') ? `ROUND ${S.r + 1}/${S.nRounds}` : (S.phase === 'final' || S.phase === 'awards' ? 'GAME OVER' : 'INSERT COIN');
   let r = '';
   if (S.phase === 'item' && rd && rd.type !== 'board') r = `${caps(rd.title)} ${S.i + 1}/${rd.n}`;
   else if (S.phase === 'awards') r = 'AWARDS';
+  else if (S.phase === 'champion') r = 'CHAMPION';
   else if (rd && S.phase !== 'lobby' && S.phase !== 'final') r = caps(rd.title);
   else if (S.phase === 'lobby') r = `${S.teams.length}P READY`;
   $('hr').textContent = r;
@@ -513,12 +590,20 @@ function renderMain() {
         <div class="win y qrwin"><div class="lab">ΠΑΙΞΤΕ ΜΕ ΤΟ ΚΙΝΗΤΟ</div><img src="${playerQrSrc()}" alt="QR-Code zum Beitreten"></div></div>`;
       break;
     case 'intro':
+      if (S.round && S.round.finale) {
+        const who = (S.finale && S.finale.for || []).join(' & ');
+        m.innerHTML = `<div class="fin-in"><div><div class="t1 blink">!!! SURPRISE !!!</div><div class="t2">${esc(caps(S.round.title))}</div>
+          <div class="t3">Η ομάδα <b>«${esc(who)}»</b> χωρίζεται.<br>Ο καθένας για τον εαυτό του!</div><div class="t4">${esc(S.round.rules || '')}</div></div>
+          <div class="win y qrwin"><div class="lab">ΜΕ ΤΟ ΔΙΚΟ ΣΑΣ ΚΙΝΗΤΟ</div><img src="${playerQrSrc()}" alt=""></div></div>`;
+        break;
+      }
       m.innerHTML = `<div class="intro on-in"><div class="rn">ROUND ${S.r + 1}</div><div class="tt">${esc(caps(S.round.title))}</div><div class="rules">${esc(S.round.rules)}</div><div class="ready blink">READY?</div></div>${qrMini()}`;
       if (fresh) { sfx('power'); crt(); }
       break;
     case 'board': m.innerHTML = boardHtml(); break;
     case 'scores': m.innerHTML = scoresHtml(); m.dataset.sig = sig(); break;
     case 'final': m.innerHTML = finalHtml(); setTimeout(fireworks, 700); break;
+    case 'champion': m.innerHTML = champHtml(); champReveal(); break;
     case 'awards': m.innerHTML = awardsHtml(); if (S.awardStep > 0) burst(120, W / 2, H * .35); break;
     case 'item': m.innerHTML = itemHtml(it); afterItem(it, fresh); break;
   }
@@ -556,7 +641,14 @@ function itemHtml(it) {
         const on = k < it.clues.length; const p = it.scale[k] !== undefined ? it.scale[k] : 1;
         rows.push(`<div class="${on ? 'win' : ''} c ${on ? '' : 'lock'}"><b>${k + 1}<small>${p} PTS</small></b><span ${on && k === it.clue && !R ? `class="tw" data-t="${esc(it.clues[k])}"` : ''}>${on ? (k === it.clue && !R ? '' : esc(it.clues[k])) : '? ? ?'}</span></div>`);
       }
-      return `<div class="clues ${R ? 'rev' : ''}"><div class="cl">${rows.join('')}</div><div class="myst">${R ? `${photo(it.img, it.imgOk, it.imgName, '')}${ansHtml(it.a, '', 34)}<div class="res-row" id="results">${resultsHtml()}</div>` : `<div class="qblock bounce">?</div><div class="who blink">ΠΟΙΟΣ ΕΙΝΑΙ;</div>`}</div></div>`;
+      return `<div class="clues ${R ? 'rev' : ''}"><div class="cl">${rows.join('')}</div><div class="myst">${R ? `${photo(it.img, it.imgOk, it.imgName, '')}${ansHtml(it.a, '', 34)}<div class="res-row" id="results">${resultsHtml()}</div>` : `<div class="qblock bounce">?</div><div class="who blink">${it.buzzMode ? 'BUZZER! ' + (it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1) + ' PTS' : 'ΠΟΙΟΣ ΕΙΝΑΙ;'}</div>`}</div></div>`;
+    }
+    case 'estimate': {
+      if (!R) return `<div class="win est"><div class="lab">ΕΚΤΙΜΗΣΗ · ΟΠΟΙΟΣ ΕΙΝΑΙ ΠΙΟ ΚΟΝΤΑ ΚΕΡΔΙΖΕΙ</div><div class="q tw" data-t="${esc(it.q)}" data-max="64" data-h="320"></div>${it.unit ? `<div class="unit">ΣΕ ${esc(caps(it.unit))}</div>` : ''}</div>`;
+      const rows = S.teams.map(t => ({ t, r: (S.results || {})[t.id] })).filter(x => x.r && x.r.v !== null).map(x => ({ ...x, d: Math.abs(x.r.v - it.a) })).sort((a, b) => a.d - b.d);
+      const fmt = (n) => Number(n).toLocaleString('el-GR');
+      return `<div class="est" style="justify-content:flex-start;gap:22px"><div class="q" style="font-size:44px">${esc(it.q)}</div>${ansHtml(fmt(it.a) + (it.unit ? ' ' + it.unit : ''), it.info, 60)}
+        <div class="guesses">${rows.map((x, k) => `<div class="g ${(x.r.pts || 0) > 0 ? 'best' : ''}" style="--c:${x.t.color};animation-delay:${k * .15}s">${x.t.avatar ? GN.sprite(x.t.avatar, 44) : '<span></span>'}<span>${esc(x.t.name)}</span><span class="val">${fmt(x.r.v)}</span><span class="df">${x.d === 0 ? 'ΑΚΡΙΒΩΣ!' : '± ' + fmt(Math.round(x.d * 100) / 100)}</span></div>`).join('')}</div></div>`;
     }
     case 'confidence': {
       const rows = it.qs.map((q, k) => `<div class="win row" style="animation-delay:${k * .12}s"><b>${k + 1}</b><div class="qq">${esc(q)}</div>${R ? `<div class="aa">${esc(it.as[k])}</div>` : ''}</div>`).join('');
@@ -569,7 +661,7 @@ function itemHtml(it) {
     case 'buzz':
       if (it.img) return `<div class="bzsplit"><div class="slide">${photo(it.img, it.imgOk, it.imgName, R ? it.info : '')}</div><div class="win bzside"><div class="lab">${esc(caps(S.round.title))} ${S.i + 1}</div><div class="q">${esc(it.q)}</div>${R ? ansHtml(it.a, '', 50) : `<div class="lab blink" style="color:var(--cyan)">ΠΑΤΗΣΤΕ ΤΟΝ BUZZER!</div>`}</div></div>`;
       return `<div class="bz"><div class="eq ${S.audio && S.audio.cmd === 'play' ? 'play' : ''}" id="eq">${'<i></i>'.repeat(8)}</div><div class="tt">${esc(caps(it.q))}</div>
-        ${it.hasAudio && !it.audioOk ? `<div class="nofile">AUDIO FEHLT: public/media/${esc(it.audioName)}</div>` : ''}${R ? ansHtml(it.a, '', 54) : `<div class="lab blink">ΠΑΤΗΣΤΕ ΤΟΝ BUZZER!</div>`}</div>`;
+        ${it.hasAudio && !it.audioOk ? `<div class="nofile">AUDIO FEHLT: public/media/${esc(it.audioName)}</div>` : ''}${R ? ansHtml(it.a, '', 54) + (it.lyrics ? `<div class="win" style="padding:22px 34px;max-width:1400px;font-weight:800;font-size:34px;line-height:1.4;text-shadow:3px 3px 0 #000">♪ ${esc(it.lyrics)}</div>` : '') : `<div class="lab blink">ΠΑΤΗΣΤΕ ΤΟΝ BUZZER!</div>`}</div>`;
     case 'board':
       return `<div class="win bq"><div class="chips"><span class="chip">${esc(caps(it.cat))}</span><span class="chip" style="color:var(--green);box-shadow:0 0 0 4px var(--green)">${it.value} PTS</span></div><div class="q tw" data-t="${esc(it.q)}" data-max="68" data-h="320"></div>${R ? ansHtml(it.a, '', 58) : ''}</div>`;
   }
@@ -604,6 +696,17 @@ function awardsHtml() {
   if (k === 0) return `<div class="aw"><h2 class="rainbow">ΒΡΑΒΕΙΑ</h2><div class="wait blink">ΚΑΙ ΤΟ ΒΡΑΒΕΙΟ ΠΗΓΑΙΝΕΙ ΣΕ…</div></div>`;
   const a = A[k - 1]; const ts = nm(a.teams);
   return `<div class="aw"><h2 class="rainbow">ΒΡΑΒΕΙΑ ${k}/${A.length}</h2><div class="win y card"><div class="avs">${ts.map(t => t.avatar ? GN.sprite(t.avatar, 150) : '').join('')}</div><div><div class="t1">${esc(caps(a.title))}</div><div class="t2">${esc(ts.map(t => t.name).join(' & '))}</div><div class="t3">${a.value} ${esc(a.unit)}</div></div></div><div class="done">${done}</div></div>`;
+}
+function champHtml() {
+  const ts = [...S.teams].sort((a, b) => b.score - a.score); const mx = ts.length ? ts[0].score : 0;
+  const ch = ts.filter(t => t.score === mx);
+  return `<div class="champ"><div id="drum" class="drum blink">ΚΑΙ ΜΕΓΑΛΟΣ ΝΙΚΗΤΗΣ<br>ΤΟΥ ΦΙΝΑΛΕ ΕΙΝΑΙ…</div>
+    <div id="champ" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:20px"><div class="crown bounce" style="font-size:90px">👑</div>${ch.map(t => t.avatar ? GN.sprite(t.avatar, 230, 'bounce') : '').join('')}
+      <div class="nm rainbow">${esc(ch.map(t => t.name).join(' & '))}</div><div class="k">CHAMPION · ${pad4(mx)}</div>
+      <div class="rank">${ts.map((t, k) => `<div style="--c:${t.color}">${k + 1}. ${t.avatar ? GN.sprite(t.avatar, 32) : ''}${esc(t.name)} · ${t.score}</div>`).join('')}</div></div></div>`;
+}
+function champReveal() {
+  setTimeout(() => { const d = $('drum'), c = $('champ'); if (!d || !c) return; d.classList.add('hidden'); c.classList.remove('hidden'); sfx('fanfare'); fireworks(); burst(220); crt(); }, 3600);
 }
 function finalHtml() {
   const ts = [...S.teams].sort((a, b) => b.score - a.score);
@@ -661,8 +764,8 @@ function garland() {
 const shown = {};
 function renderFoot() {
   const f = $('foot'); const it = S.item; const inItem = S.phase === 'item' && it;
-  const aType = inItem && ['text', 'ab', 'tf', 'order', 'clues', 'confidence', 'mashup'].includes(it.type) && !S.revealed;
-  const bType = inItem && (it.type === 'buzz' || it.type === 'board');
+  const aType = inItem && !it.buzzMode && ['text', 'ab', 'tf', 'order', 'clues', 'confidence', 'mashup', 'estimate'].includes(it.type) && !S.revealed;
+  const bType = inItem && (it.type === 'buzz' || it.type === 'board' || it.buzzMode);
   const active = bType ? S.buzz.queue.filter(id => !S.buzz.out.includes(id)) : [];
   const sg = JSON.stringify([S.phase, S.r, S.teams.map(t => [t.id, t.name, t.color, t.avatar, t.joker]), S.answered, aType, bType, active, S.buzz.out, S.buzz.winner, S.cycleUsed]);
   if (sg !== lastFoot) {
@@ -686,11 +789,11 @@ function countUp(t, from, to) {
   p.style.left = ((r.left - sr.left) / k + 20) + 'px'; p.style.top = ((r.top - sr.top) / k - 52) + 'px';
   $('screen').appendChild(p); setTimeout(() => p.remove(), 1700);
   let v = from; const step = d > 0 ? 1 : -1;
-  const iv = setInterval(() => { v += step; shown[t.id] = v; const s = document.querySelector(`#tb-${t.id} .s`); if (s) s.textContent = pad4(v); sfx('count'); if (v === to) clearInterval(iv); }, Math.max(40, 500 / Math.abs(d || 1)));
+  const iv = setInterval(() => { v += step; shown[t.id] = v; const s = document.querySelector(`#tb-${t.id} .s`); if (s) s.textContent = pad4(v); if (Math.abs(v - from) % 2 === 0) sfx('count'); if (v === to) clearInterval(iv); }, Math.max(40, 500 / Math.abs(d || 1)));
 }
 function renderBuzz() {
   const b = $('buzzer'); const it = S.item;
-  if (!(S.phase === 'item' && it && (it.type === 'buzz' || it.type === 'board'))) { b.classList.add('hidden'); b.dataset.k = ''; return; }
+  if (!(S.phase === 'item' && it && (it.type === 'buzz' || it.type === 'board' || it.buzzMode))) { b.classList.add('hidden'); b.dataset.k = ''; return; }
   const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
   if (!active.length || S.buzz.winner || S.revealed) { b.classList.add('hidden'); b.dataset.k = ''; return; }
   const t = tm()[active[0]]; if (!t) return; const k = active.join(',');
@@ -723,6 +826,7 @@ function handleFx() {
   if (fx.kind === 'joker') { const t = tm()[fx.team] || (S.lastJoker && tm()[S.lastJoker.team]); if (t) banner(t, 'JOKER! 2×', 'παίζει τον Τζόκερ!'); burst(150); }
   if (fx.kind === 'peek' && S.lastPeek) { const a = tm()[S.lastPeek.by], b = tm()[S.lastPeek.target]; if (a && b) banner(a, '👀 ΚΡΥΦΟΚΟΙΤΑΓΜΑ', `${a.name} → ${b.name}`, true); }
   if (fx.kind === 'reveal') burst(60, W / 2, H * .4, .7);
+  if (fx.kind === 'shatter') glassSequence();
   if (fx.kind === 'join') burst(40, W / 2, H * .85, .6);
 }
 

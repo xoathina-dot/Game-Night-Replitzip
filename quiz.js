@@ -120,17 +120,18 @@ module.exports = {
     },
     // ------------------------------------------------------------
     {
-      type: 'buzz', title: 'Sing it back to me', points: 2,
-      rules: 'Ακούστε την αρχή και συνεχίστε το τραγούδι. Όποιος πατήσει πρώτος, τραγουδάει!',
-      // Eigene Songs eintragen: Audiodateien in public/media/songs/ ablegen.
-      // q = was auf der Bühne steht, a = Titel/Interpret (siehst nur du, bis du auflöst)
+      type: 'buzz', title: 'Sing it back to me', words: true,
+      rules: 'Η μουσική σταματά κάπου στη μέση. Όποιος πατήσει πρώτος τον buzzer, συνεχίζει το τραγούδι: γράψτε τους στίχους στο κινητό ή τραγουδήστε! Ένας πόντος για κάθε σωστή λέξη, μέχρι το πρώτο λάθος.',
+      // words: true = 1 Punkt pro richtigem Wort bis zum ersten Fehler. Die Moderation zählt mit (oder übernimmt die getippten Wörter).
+      // q = was auf der Bühne steht, a = Titel/Interpret, lyrics = der Text ab der Stelle, an der die Musik stoppt
+      // from / to = Ausschnitt in Sekunden: bei "to" stoppt die Musik (0 = ganze Datei)
       items: [
-        { q: 'Τραγούδι 1', a: 'Titel und Interpret eintragen', audio: 'songs/sing-01.mp3', from: 0, to: 0 }, // from/to in Sekunden, 0 = ganze Datei
-        { q: 'Τραγούδι 2', a: 'Titel und Interpret eintragen', audio: 'songs/sing-02.mp3' },
-        { q: 'Τραγούδι 3', a: 'Titel und Interpret eintragen', audio: 'songs/sing-03.mp3' },
-        { q: 'Τραγούδι 4', a: 'Titel und Interpret eintragen', audio: 'songs/sing-04.mp3' },
-        { q: 'Τραγούδι 5', a: 'Titel und Interpret eintragen', audio: 'songs/sing-05.mp3' },
-        { q: 'Τραγούδι 6', a: 'Titel und Interpret eintragen', audio: 'songs/sing-06.mp3' }
+        { q: 'Τραγούδι 1', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-01.mp3', from: 0, to: 0 },
+        { q: 'Τραγούδι 2', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-02.mp3', from: 0, to: 0 },
+        { q: 'Τραγούδι 3', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-03.mp3', from: 0, to: 0 },
+        { q: 'Τραγούδι 4', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-04.mp3', from: 0, to: 0 },
+        { q: 'Τραγούδι 5', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-05.mp3', from: 0, to: 0 },
+        { q: 'Τραγούδι 6', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-06.mp3', from: 0, to: 0 }
       ]
     },
     // ------------------------------------------------------------
@@ -152,10 +153,11 @@ module.exports = {
     },
     // ------------------------------------------------------------
     {
-      type: 'clues', title: 'Who dis?',
+      type: 'clues', title: 'Who dis?', buzz: true, penalty: 1,
+      // buzz: true = Buzzer-Runde: wer zuerst buzzert und richtig liegt, bekommt die Punkte des aktuellen Hinweises
+      // penalty: 1 = falsch gebuzzert kostet 1 Punkt
       clueScale: [5, 4, 3, 2, 1], // Punkte, je nachdem bei welchem Hinweis getippt wurde
-      wrong: -1, // falsch getippt kostet 1 Punkt (0 = kein Abzug)
-      rules: 'Πέντε στοιχεία, από το δύσκολο στο εύκολο. Κάθε ομάδα έχει μία απάντηση. Όσο πιο νωρίς, τόσο περισσότεροι πόντοι! Λάθος απάντηση: −1 πόντος.',
+      rules: 'Πέντε στοιχεία, από το δύσκολο στο εύκολο. Όποιος ξέρει, πατάει τον buzzer! Πόντοι ανάλογα με το στοιχείο: 5, 4, 3, 2, 1. Λάθος απάντηση: −1 πόντος.',
       // Fotos in public/media/personen/ ablegen (01.jpg bis 12.jpg), sie erscheinen beim Auflösen.
       items: [
         { a: 'Λεονάρντο ντα Βίντσι', accept: ['Leonardo da Vinci', 'Da Vinci', 'Ντα Βίντσι', 'Leonardo'], img: 'personen/01.jpg', clues: [
@@ -270,5 +272,28 @@ module.exports = {
         { q: 'Το πρώτο χριστουγεννιάτικο δέντρο στην Ελλάδα στήθηκε στα ανάκτορα του Όθωνα.', a: true, why: 'Σύμφωνα με την παράδοση, το 1833 στο Ναύπλιο, με τους Βαβαρούς που έφερε ο βασιλιάς.' }
       ]
     }
-  ]
+  ],
+
+  // ------------------------------------------------------------
+  // ÜBERRASCHUNGSFINALE: erscheint nicht in der Rundenliste. Die Moderation startet es nach
+  // der Siegerehrung ("Finale-Überraschung starten"). Dann zerspringt die Scheibe, das Siegerteam
+  // wird aufgeteilt und jede Person spielt mit dem eigenen Handy.
+  // kind: 'estimate' = Schätzfrage (a als Zahl, wer am nächsten dran ist, bekommt estimatePoints)
+  // ohne kind      = Wissensfrage (Antwort tippen, du wertest mit ✓/✗, points)
+  finale: {
+    title: 'ΤΟ ΜΕΓΑΛΟ ΦΙΝΑΛΕ',
+    rules: 'Εκτιμήσεις και γνώσεις. Στις εκτιμήσεις κερδίζει όποιος είναι πιο κοντά (2 πόντοι), στις ερωτήσεις γνώσεων 1 πόντος για κάθε σωστή απάντηση.',
+    points: 1, estimatePoints: 2,
+    items: [
+      { kind: 'estimate', q: 'Πόσο ψηλός είναι ο Πύργος του Άιφελ μαζί με τις κεραίες;', unit: 'μέτρα', a: 330 },
+      { q: 'Ποια είναι η πρωτεύουσα του Καναδά;', a: 'Οτάβα' },
+      { kind: 'estimate', q: 'Πόσα πλήκτρα έχει ένα κανονικό πιάνο;', unit: 'πλήκτρα', a: 88 },
+      { q: 'Ποιο χημικό στοιχείο έχει το σύμβολο Fe;', a: 'Σίδηρος' },
+      { kind: 'estimate', q: 'Πόσο ψηλός είναι ο Μύτικας, η ψηλότερη κορυφή του Ολύμπου;', unit: 'μέτρα', a: 2918 },
+      { q: 'Σε ποια πόλη γεννήθηκε ο Άγιος Νικόλαος;', a: 'Πάταρα', info: 'Στη Λυκία, στη σημερινή νοτιοδυτική Τουρκία.' },
+      { kind: 'estimate', q: 'Πόσα χιλιόμετρα απέχει η Αθήνα από το Βερολίνο σε ευθεία γραμμή;', unit: 'χιλιόμετρα', a: 1800 },
+      { kind: 'estimate', q: 'Σε ποια χρονιά κυκλοφόρησε το «Last Christmas» των Wham!;', unit: 'έτος', a: 1984 },
+      { kind: 'estimate', q: 'Πόσα λεπτά διαρκεί η ταινία «Μόνος στο σπίτι» (1990);', unit: 'λεπτά', a: 103 }
+    ]
+  }
 };

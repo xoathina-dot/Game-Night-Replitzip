@@ -30,6 +30,7 @@ main{flex:1;display:flex;flex-direction:column;gap:22px}
 .rt{font-weight:800;font-size:22px;line-height:1.2}
 .q{font-weight:800;font-size:20px;line-height:1.3;text-shadow:2px 2px 0 #000}
 .muted{opacity:.75;font-weight:500}
+textarea{width:100%;font-family:var(--rd);font-size:19px;font-weight:800;padding:12px 14px;border:0;background:#000;color:var(--gr);outline:none;box-shadow:0 0 0 3px var(--cy);resize:vertical}
 input[type=text]{width:100%;font-family:var(--rd);font-size:22px;font-weight:800;padding:14px 16px;border:0;border-radius:0;background:#000;color:var(--gr);outline:none;box-shadow:0 0 0 3px var(--cy);caret-color:var(--ye)}
 input[type=text]::placeholder{color:rgba(94,240,255,.45)}
 input[type=text]:focus{box-shadow:0 0 0 3px var(--ye)}
@@ -124,13 +125,15 @@ function startConn() {
 
 function renderJoin() {
   $('me').classList.add('hidden');
-  $('main').innerHTML = `<div class="join"><div class="big">GAME<br>NIGHT</div>
+  const FIN = S && S.finale;
+  $('main').innerHTML = `<div class="join"><div class="big">${FIN ? 'ΤΟ<br>ΦΙΝΑΛΕ' : 'GAME<br>NIGHT'}</div>
+    ${FIN ? `<div class="card" style="box-shadow:0 0 0 3px var(--ye)"><div class="label" style="color:var(--ye)">ΕΚΠΛΗΞΗ!</div><div style="margin-top:8px;font-weight:700">Παίζουν μόνο τα μέλη της ομάδας <b style="color:var(--ye)">«${esc((FIN.for || []).join(' & '))}»</b>. Ο καθένας μόνος του, με το δικό του κινητό.</div></div>` : ''}
     <div class="card"><div class="label">1 · ΔΙΑΛΕΞΤΕ ΦΙΓΟΥΡΑ</div><div class="avgrid" id="avg"></div><div class="avname" id="avn">&nbsp;</div></div>
-    <div class="card"><div class="label">2 · ΟΝΟΜΑ ΟΜΑΔΑΣ</div><div class="rt" style="margin:6px 0 14px">Πώς λέγεται η ομάδα σας;</div>
-    <input type="text" id="nm" maxlength="24" placeholder="π.χ. Τα Μελομακάρονα" autocomplete="off" enterkeyhint="go">
+    <div class="card"><div class="label">2 · ${FIN ? 'ΤΟ ΟΝΟΜΑ ΣΟΥ' : 'ΟΝΟΜΑ ΟΜΑΔΑΣ'}</div><div class="rt" style="margin:6px 0 14px">${FIN ? 'Πώς σε λένε;' : 'Πώς λέγεται η ομάδα σας;'}</div>
+    <input type="text" id="nm" maxlength="24" placeholder="${S && S.finale ? 'π.χ. Μαρία' : 'π.χ. Τα Μελομακάρονα'}" autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" enterkeyhint="go">
     <div class="err" id="err" style="color:var(--rust);margin-top:8px"></div>
     <button class="btn" id="go">▶ START</button></div>
-    <div class="muted" style="text-align:center;font-size:14px">Ένα κινητό ανά ομάδα. Αν μπείτε ξανά με το ίδιο όνομα, συνεχίζετε από εκεί που μείνατε.</div></div>`;
+    <div class="muted" style="text-align:center;font-size:14px">${FIN ? 'Ένα κινητό ανά παίκτη.' : 'Ένα κινητό ανά ομάδα.'} Αν μπείτε ξανά με το ίδιο όνομα, συνεχίζετε από εκεί που μείνατε.</div></div>`;
   const taken = () => (S && S.teams ? S.teams.map(t => t.avatar).filter(Boolean) : []);
   const paintAv = () => {
     $('avg').innerHTML = GN.AVATARS.map(a => `<button class="avb ${pickAv === a.id ? 'on' : ''}" data-av="${a.id}" ${taken().includes(a.id) ? 'disabled' : ''}>${GN.sprite(a.id, 44)}</button>`).join('');
@@ -160,17 +163,17 @@ function resultBox() {
   if (p === null) return `<div class="res neutral">Δεν απαντήσατε</div>`;
   if (p > 0) return `<div class="res ok">Σωστό! +${p}</div>`;
   if (p < 0) return `<div class="res no">${p}</div>`;
-  return `<div class="res no">Λάθος</div>`;
+  return `<div class="res no">${S.item && S.item.type === 'estimate' ? 'Κάποιος ήταν πιο κοντά' : 'Λάθος'}</div>`;
 }
 function key() {
   const it = S.item || {};
   return [S.phase, S.r, S.i, S.revealed, it.clue, it.cat, it.value, S.mine ? JSON.stringify(S.mine) : '', S.myResult ? S.myResult.pts : '', S.me ? S.me.name : '',
-    (it.type === 'buzz' || it.type === 'board') ? JSON.stringify([S.buzz.open, S.buzz.queue, S.buzz.out, S.buzz.winner, S.cycleUsed]) : '',
+    (it.type === 'buzz' || it.type === 'board' || it.buzzMode) ? JSON.stringify([S.buzz.open, S.buzz.queue, S.buzz.out, S.buzz.winner, S.cycleUsed]) : '',
     S.phase === 'board' && S.board ? S.board.used.join(',') : '',
     JSON.stringify(((S.teams || []).find(t => S.me && t.id === S.me.id) || {}).joker), String(((S.teams || []).find(t => S.me && t.id === S.me.id) || {}).peek), S.awardStep, (S.phase === 'item' && !S.revealed) ? S.answered.join(',') : ''].join('|');
 }
 function render() {
-  if (!ME || !S.me) { if (lastKey !== 'join') { lastKey = 'join'; renderJoin(); } else if (window._paintAv) window._paintAv(); return; }
+  if (!ME || !S.me) { const jk = 'join' + (S.finale ? 'F' : ''); if (lastKey !== jk) { lastKey = jk; renderJoin(); } else if (window._paintAv) window._paintAv(); return; }
   const meT = (S.teams || []).find(t => t.id === S.me.id) || {};
   const me = $('me'); me.classList.remove('hidden'); me.style.setProperty('--c', S.me.color);
   me.innerHTML = `${meT.avatar ? `<span class="mav">${GN.sprite(meT.avatar, 30)}</span>` : ''}<span class="n">${esc(S.me.name)}</span><span class="s">${S.me.score}</span>`;
@@ -178,14 +181,14 @@ function render() {
   if (k === lastKey) return;
   // Während jemand tippt, nicht das Eingabefeld neu bauen
   const ae = document.activeElement;
-  if (ae && ae.tagName === 'INPUT' && $('main').contains(ae) && lastKey.split('|').slice(0, 7).join('|') === k.split('|').slice(0, 7).join('|')) { lastKey = k; return; }
+  if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && $('main').contains(ae) && lastKey.split('|').slice(0, 7).join('|') === k.split('|').slice(0, 7).join('|')) { lastKey = k; return; }
   const itemSig = [S.phase, S.r, S.i, S.item ? S.item.cat + ':' + S.item.value : ''].join('|');
   if (itemSig !== lastItemSig) { lastItemSig = itemSig; orderPick = []; draft = ''; editing = false; drafts = {}; confPts = null; peekRes = null; jokerArm = false; peekOpen = false; }
   lastKey = k;
   const m = $('main'); const it = S.item;
   switch (S.phase) {
     case 'lobby': m.innerHTML = waiting('Είστε μέσα!', 'Το παιχνίδι ξεκινά σε λίγο. Κοιτάξτε την τηλεόραση.'); break;
-    case 'intro': m.innerHTML = `<div class="card"><div class="label" style="color:var(--rust)">Γύρος ${S.r + 1}</div><div class="rt" style="font-size:30px;margin:4px 0 10px">${esc(S.round.title)}</div><div class="muted">${esc(S.round.rules)}</div></div>` + jokerCard(meT) + waiting('Ετοιμαστείτε…'); bindJoker(); break;
+    case 'intro': m.innerHTML = `<div class="card"><div class="label" style="color:var(--rust)">${S.round.finale ? 'Φινάλε' : 'Γύρος ' + (S.r + 1)}</div><div class="rt" style="font-size:30px;margin:4px 0 10px">${esc(S.round.title)}</div><div class="muted">${esc(S.round.rules)}</div></div>` + (S.round.finale ? '' : jokerCard(meT)) + waiting('Ετοιμαστείτε…'); bindJoker(); break;
     case 'awards': {
       const A = (S.awards || []).slice(0, S.awardStep);
       const mine = A.filter(a => a.teams.includes(S.me.id));
@@ -201,7 +204,14 @@ function render() {
         `<div class="card">${ts.map((t, k) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;font-weight:${t.id === S.me.id ? 900 : 700}"><span style="width:26px">${k + 1}.</span>${t.avatar ? GN.sprite(t.avatar, 26) : `<span style="width:12px;height:12px;background:${t.color}"></span>`}<span style="flex:1;color:${t.color}">${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div>` + (S.phase === 'final' && S.awards ? `<div class="card"><div class="label">ΒΡΑΒΕΙΑ</div>${S.awards.filter(a => a.teams.includes(S.me.id)).map(a => `<div style="margin-top:8px;color:var(--ye)">🏆 ${esc(a.title)}</div>`).join('') || '<div class="muted" style="margin-top:8px">Του χρόνου! 😉</div>'}</div>` : '');
       break;
     }
-    case 'item': m.innerHTML = (S.i === 0 && !S.revealed && (meT.joker === null || meT.joker === undefined) ? jokerCard(meT) : '') + itemUI(it) + peekCard(it, meT); bindItem(it); bindJoker(); bindPeek(it); break;
+    case 'champion': {
+      const ts = [...S.teams].sort((a, b) => b.score - a.score); const mx = ts.length ? ts[0].score : 0;
+      const won = S.me.score === mx;
+      m.innerHTML = `<div class="card" style="text-align:center"><div class="label" style="color:var(--ye)">ΤΟ ΦΙΝΑΛΕ ΤΕΛΕΙΩΣΕ</div><div style="font-size:64px;margin:8px 0">${won ? '👑' : '🎄'}</div><div class="rt">${won ? 'Είσαι ο μεγάλος νικητής!' : 'Κοίτα την τηλεόραση!'}</div><div class="muted" style="margin-top:6px">${S.me.score} πόντοι</div></div>` +
+        `<div class="card">${ts.map((t, k) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;font-weight:${t.id === S.me.id ? 900 : 700}"><span style="width:26px">${k + 1}.</span>${t.avatar ? GN.sprite(t.avatar, 26) : ''}<span style="flex:1;color:${t.color}">${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div>`;
+      break;
+    }
+    case 'item': m.innerHTML = (!S.round.finale && S.i === 0 && !S.revealed && (meT.joker === null || meT.joker === undefined) ? jokerCard(meT) : '') + itemUI(it) + peekCard(it, meT); bindItem(it); bindJoker(); bindPeek(it); break;
   }
 }
 function boardMini() {
@@ -221,7 +231,14 @@ function itemUI(it) {
       if (R) return head(it, q) + resultBox() + (mine ? `<div class="sent">Η απάντησή σας: <b>${esc(mine.v)}</b></div>` : '') + (it.a ? `<div class="card"><div class="label" style="color:var(--rust)">Σωστή απάντηση</div><div class="rt">${esc(it.a)}</div></div>` : '');
       return head(it, q) + answerBox(mine, 'Στείλτε', true);
     }
+    case 'estimate': {
+      const fmt = (n) => Number(n).toLocaleString('el-GR');
+      const q = `<div class="q" style="margin-top:6px">${esc(it.q)}</div>${it.unit ? `<div class="muted" style="margin-top:4px">σε ${esc(it.unit)}</div>` : ''}`;
+      if (R) return head(it, q) + resultBox() + (mine ? `<div class="sent">Η εκτίμησή σου: <b>${fmt(mine.v)}</b></div>` : '') + `<div class="card"><div class="label" style="color:var(--rust)">Σωστή απάντηση</div><div class="rt">${fmt(it.a)}${it.unit ? ' ' + esc(it.unit) : ''}</div></div>`;
+      return head(it, q) + answerBox(mine ? { v: fmt(mine.v) } : null, 'Στείλτε', true, 'num');
+    }
     case 'clues': {
+      if (it.buzzMode) return buzzUI(it, R);
       const bar = `<div class="clueno" style="margin-top:10px">${Array.from({ length: it.total }, (_, k) => `<i class="${k <= it.clue ? 'on' : ''}"></i>`).join('')}</div>
         <div class="q" style="margin-top:10px;font-size:18px">Στοιχείο ${it.clue + 1}: ${esc(it.clues[it.clue] || '')}</div>
         <div class="muted" style="margin-top:6px;font-size:15px">Αν απαντήσετε τώρα: ${it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1} πόντοι</div>`;
@@ -252,7 +269,7 @@ function itemUI(it) {
       if (R) return head(it, `<div class="rt" style="margin-top:6px">${esc(it.cat)}</div>`) + resultBox() + `<div class="card">${it.qs.map((q, k) => `<div style="padding:8px 0;border-top:${k ? '2px dashed rgba(94,240,255,.25)' : '0'}"><div class="muted" style="font-size:15px">${k + 1}. ${esc(q)}</div><div style="color:var(--gr)">${esc(it.as[k])}</div>${mine ? `<div style="font-size:15px">Εσείς: ${esc(mine.v.answers[k] || '–')} · <span style="color:var(--ye)">${mine.v.pts[k]} π.</span></div>` : ''}</div>`).join('')}</div>`;
       return head(it, `<div class="rt" style="margin-top:6px">${esc(it.cat)}</div><div class="muted" style="font-size:15px;margin-top:6px">Μοιράστε 1, 2, 3, 4 πόντους, τον καθένα μία φορά. 4 = πιο σίγουροι.</div>`) +
         it.qs.map((q, k) => `<div class="card"><div class="q" style="font-size:18px">${k + 1}. ${esc(q)}</div><div style="height:10px"></div>
-          <input type="text" id="c${k}" maxlength="80" placeholder="Απάντηση…" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(ansV(k))}">
+          <input type="text" id="c${k}" maxlength="80" placeholder="Απάντηση…" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" value="${esc(ansV(k))}">
           <div class="pts" data-k="${k}" style="display:grid;grid-template-columns:repeat(${vals.length},1fr);gap:8px;margin-top:12px">${vals.map(v => `<button class="btn sec pv ${confPts[k] === v ? 'on' : ''}" data-k="${k}" data-v="${v}" style="padding:12px 0;font-size:14px">${v}</button>`).join('')}</div></div>`).join('') +
         `<div style="padding:0 6px"><button class="btn" id="send">${mine ? 'Αλλαγή & αποστολή' : 'Στείλτε'}</button><div class="err" id="err" style="margin-top:8px"></div></div>` +
         (mine ? `<div class="sent">Στάλθηκε ✓ Μπορείτε να αλλάξετε μέχρι την αποκάλυψη.</div>` : '');
@@ -262,32 +279,42 @@ function itemUI(it) {
       if (R) return head(it, `<div class="rt" style="margin-top:6px">${esc(it.q)}</div>`) + resultBox() + `<div class="card">${it.songs.map((x, k) => `<div style="padding:6px 0"><span style="color:var(--ye)">${k + 1}.</span> ${esc(x.t)} <span style="color:var(--cy)">· ${esc(x.i)}</span></div>`).join('')}</div>` + (mine ? `<div class="sent">Εσείς: ${mine.v.songs.map(x => esc((x.t || '–') + ' · ' + (x.i || '–'))).join('<br>')}</div>` : '');
       return head(it, `<div class="rt" style="margin-top:6px">${esc(it.q)}</div><div class="muted" style="font-size:15px;margin-top:6px">Γράψτε όλα τα τραγούδια. 1 πόντος για τον τίτλο, 1 για τον ερμηνευτή.</div>`) +
         Array.from({ length: it.n }, (_, k) => `<div class="card"><div class="label">ΤΡΑΓΟΥΔΙ ${k + 1}</div><div style="height:8px"></div>
-          <input type="text" id="m${k}t" maxlength="60" placeholder="Τίτλος" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(val(k, 't'))}"><div style="height:10px"></div>
-          <input type="text" id="m${k}i" maxlength="60" placeholder="Ερμηνευτής" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(val(k, 'i'))}"></div>`).join('') +
+          <input type="text" id="m${k}t" maxlength="60" placeholder="Τίτλος" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" value="${esc(val(k, 't'))}"><div style="height:10px"></div>
+          <input type="text" id="m${k}i" maxlength="60" placeholder="Ερμηνευτής" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" value="${esc(val(k, 'i'))}"></div>`).join('') +
         `<div style="padding:0 6px"><button class="btn" id="send">${mine ? 'Αλλαγή & αποστολή' : 'Στείλτε'}</button><div class="err" id="err" style="margin-top:8px"></div></div>` +
         (mine ? `<div class="sent">Στάλθηκε ✓ Μπορείτε να αλλάξετε μέχρι την αποκάλυψη.</div>` : '');
     }
-    case 'buzz': case 'board': {
-      const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
-      const out = S.buzz.out.includes(S.me.id); const pos = active.indexOf(S.me.id);
-      let stat = '', cls = '', dis = false;
-      if (S.buzz.winner === S.me.id) { stat = '✓ Σωστό!'; cls = 'first'; dis = true; }
-      else if (S.buzz.winner || R) { stat = S.buzz.winner ? 'Η ερώτηση κρίθηκε.' : ''; dis = true; }
-      else if (out) { stat = 'Λάθος, περιμένετε την επόμενη.'; dis = true; }
-      else if (pos === 0) { stat = 'Πρώτοι! Απαντήστε δυνατά!'; cls = 'first'; dis = true; }
-      else if (pos > 0) { stat = `Είστε ${pos + 1}οι στη σειρά`; dis = true; }
-      else if ((S.cycleUsed || []).includes(S.me.id)) { stat = 'Παίξατε ήδη σε αυτόν τον γύρο. Περιμένετε να παίξουν όλες οι ομάδες.'; dis = true; }
-      else if (!S.buzz.open) { stat = 'Ο buzzer είναι κλειστός'; dis = true; }
-      const sub = it.type === 'board' ? `<div class="q" style="margin-top:6px">${esc(it.cat)} · ${it.value} πόντ.</div><div class="q" style="margin-top:6px;font-size:18px;font-weight:700">${esc(it.q)}</div>` : `<div class="q" style="margin-top:6px">${esc(it.q)}</div>`;
-      return head(it, sub + (R && it.a ? `<div class="rt" style="margin-top:8px;color:var(--rust)">${esc(it.a)}</div>` : '')) + `<div class="buzzwrap"><button class="buzzer ${cls}" id="bz" ${dis ? 'disabled' : ''}>BUZZ!</button><div class="bstat">${esc(stat)}</div></div>`;
-    }
+    case 'buzz': case 'board': return buzzUI(it, R);
   }
   return waiting('…');
 }
-function answerBox(mine, label, canChange) {
-  return `<div class="card"><input type="text" id="ans" maxlength="80" placeholder="Η απάντησή σας…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" value="${esc(draft)}">
+function answerBox(mine, label, canChange, mode) {
+  if (mode === 'num') return `<div class="card"><input type="text" id="ans" maxlength="20" inputmode="decimal" placeholder="Αριθμός…" autocomplete="off" enterkeyhint="send" value="${esc(draft)}">
+    <div style="height:12px"></div><button class="btn" id="send">${label}</button><div class="err" id="err" style="color:var(--rust);margin-top:6px"></div></div>` +
+    (mine ? `<div class="sent">Στάλθηκε: <b>${esc(mine.v)}</b><br><span style="font-size:15px">Μπορείτε να την αλλάξετε μέχρι την αποκάλυψη.</span></div>` : '');
+  return `<div class="card"><input type="text" id="ans" maxlength="80" placeholder="Η απάντησή σας…" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" enterkeyhint="send" value="${esc(draft)}">
     <div style="height:12px"></div><button class="btn" id="send">${label}</button><div class="err" id="err" style="color:var(--rust);margin-top:6px"></div></div>` +
     (mine ? `<div class="sent">Στάλθηκε: <b>${esc(mine.v)}</b>${canChange ? '<br><span style="font-size:15px">Μπορείτε να την αλλάξετε μέχρι την αποκάλυψη.</span>' : ''}</div>` : '');
+}
+function buzzUI(it, R) {
+  const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
+  const out = S.buzz.out.includes(S.me.id); const pos = active.indexOf(S.me.id);
+  let stat = '', cls = '', dis = false;
+  if (S.buzz.winner === S.me.id) { stat = '✓ Σωστό!'; cls = 'first'; dis = true; }
+  else if (S.buzz.winner || R) { stat = S.buzz.winner ? 'Η ερώτηση κρίθηκε.' : ''; dis = true; }
+  else if (out) { stat = 'Λάθος, περιμένετε την επόμενη.'; dis = true; }
+  else if (pos === 0) { stat = 'Πρώτοι! Απαντήστε δυνατά!'; cls = 'first'; dis = true; }
+  else if (pos > 0) { stat = `Είστε ${pos + 1}οι στη σειρά`; dis = true; }
+  else if ((S.cycleUsed || []).includes(S.me.id)) { stat = 'Παίξατε ήδη σε αυτόν τον γύρο. Περιμένετε να παίξουν όλες οι ομάδες.'; dis = true; }
+  else if (!S.buzz.open) { stat = 'Ο buzzer είναι κλειστός'; dis = true; }
+  const sub = it.buzzMode ? `<div class="clueno" style="margin-top:10px">${Array.from({ length: it.total }, (_, k) => `<i class="${k <= it.clue ? 'on' : ''}"></i>`).join('')}</div><div class="q" style="margin-top:10px;font-size:18px">Στοιχείο ${it.clue + 1}: ${esc(it.clues[it.clue] || '')}</div><div class="muted" style="margin-top:6px;font-size:15px">Σωστό τώρα: +${it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1} · Λάθος: −1</div>` : it.type === 'board' ? `<div class="q" style="margin-top:6px">${esc(it.cat)} · ${it.value} πόντ.</div><div class="q" style="margin-top:6px;font-size:18px;font-weight:700">${esc(it.q)}</div>` : `<div class="q" style="margin-top:6px">${esc(it.q)}</div>`;
+  if (it.words && pos === 0 && !S.buzz.winner && !R) {
+    const sent = S.mine && S.mine.v;
+    return head(it, sub) + `<div class="card" style="box-shadow:0 0 0 4px #fff,0 0 0 8px var(--win2),0 0 0 12px var(--gr)"><div class="label" style="color:var(--gr)">ΕΙΣΤΕ ΣΤΗ ΣΕΙΡΑ!</div><div class="q" style="margin:8px 0 12px">Συνεχίστε το τραγούδι: τραγουδήστε δυνατά ή γράψτε τους στίχους εδώ.</div>
+      <textarea id="lyr" rows="4" placeholder="Οι στίχοι που ακολουθούν…" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true">${esc(drafts.lyr !== undefined ? drafts.lyr : (sent || ''))}</textarea><div style="height:10px"></div><button class="btn" id="lyrSend">${sent ? 'Αλλαγή' : 'Στείλτε'}</button>
+      ${sent ? '<div class="sent" style="margin-top:10px">Στάλθηκε ✓</div>' : ''}<div class="muted" style="font-size:14px;margin-top:8px">1 πόντος για κάθε σωστή λέξη, μέχρι το πρώτο λάθος.</div></div>`;
+  }
+  return head(it, sub + (R && it.a ? `<div class="rt" style="margin-top:8px;color:var(--rust)">${esc(it.a)}</div>` : '') + (R && S.myResult && S.myResult.pts !== null ? resultBox() : '')) + `<div class="buzzwrap"><button class="buzzer ${cls}" id="bz" ${dis ? 'disabled' : ''}>BUZZ!</button><div class="bstat">${esc(stat)}</div></div>`;
 }
 function jokerCard(meT) {
   if (meT.joker !== null && meT.joker !== undefined) {
@@ -307,7 +334,7 @@ function bindJoker() {
 function alertBox(t) { const d = document.createElement('div'); d.id = 'conn'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
 const PEEKABLE = ['text', 'clues', 'ab', 'tf', 'order', 'confidence', 'mashup'];
 function peekCard(it, meT) {
-  if (!PEEKABLE.includes(it.type)) return '';
+  if (!PEEKABLE.includes(it.type) || it.buzzMode || (S.round && S.round.finale)) return '';
   if (peekRes) return `<div class="card pk"><div class="label">Η ΟΜΑΔΑ ${esc(caps(peekRes.target))} ΑΠΑΝΤΗΣΕ:</div><div style="white-space:pre-line;margin-top:8px;color:var(--gr)">${esc(peekRes.shown)}</div></div>`;
   if (meT.peek || S.revealed) return '';
   const others = S.teams.filter(t => t.id !== S.me.id && S.answered.includes(t.id));
@@ -324,6 +351,16 @@ function bindPeek(it) {
 }
 const caps = (s) => String(s || '').toLocaleUpperCase('el').normalize('NFD').replace(/([\u0370-\u03ff])[\u0301\u0342\u0313\u0314]+/g, '$1').normalize('NFC');
 function bindItem(it) {
+  const ly = $('lyr');
+  if (ly) {
+    ly.oninput = () => drafts.lyr = ly.value;
+    $('lyrSend').onclick = async () => {
+      const v = ly.value.trim(); if (!v) return;
+      const r = await api('/api/answer', { team: ME.team, token: ME.token, value: v });
+      if (r.ok) { drafts = {}; ly.blur(); lastKey = ''; render(); if (navigator.vibrate) navigator.vibrate(40); } else alertBox(r.error || 'Δεν στάλθηκε.');
+    };
+    return;
+  }
   if (it.type === 'confidence' && !S.revealed) {
     const vals = it.values;
     it.qs.forEach((q, k) => { const el = $('c' + k); if (el) el.oninput = () => drafts['c' + k] = el.value; });

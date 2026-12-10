@@ -51,7 +51,19 @@ const ORD = (n) => n + 'η';
 fetch('/api/results').then(r => r.json()).then(d => {
   const date = new Date(d.date).toLocaleDateString('el-GR', { day: 'numeric', month: 'long', year: 'numeric' });
   if (!d.teams.length) { document.getElementById('out').innerHTML = '<div class="empty">Noch keine Teams im Spiel.</div>'; return; }
-  document.getElementById('out').innerHTML = d.teams.map(t => `
+  const dark = (c) => (c === '#d8e0ff' || c === '#5ef0ff') ? '#141a6b' : c;
+  const champ = (d.champions || []).map(c => `
+    <div class="page"><div class="frame"></div>
+      <div class="corner c1">${GN.sprite('star', 80)}</div><div class="corner c2">${GN.sprite('star', 80)}</div>
+      <div class="inner">
+        <div class="k1">CHAMPION</div>
+        <div class="k2">${esc((d.title || '').toUpperCase())} · ΤΟ ΜΕΓΑΛΟ ΦΙΝΑΛΕ</div>
+        <div class="row">${c.avatar ? GN.sprite(c.avatar, 140) : ''}<div class="who"><div class="l">Μεγάλος νικητής του φινάλε</div><div class="n" style="color:${dark(c.color)}">${esc(c.name)}</div></div></div>
+        <div class="place">με <b>${c.score}</b> πόντους στο φινάλε 👑</div>
+      </div>
+      <div class="foot"><div>${esc(date)}</div><div class="sig">Η παρουσιάστρια</div></div>
+    </div>`).join('');
+  document.getElementById('out').innerHTML = champ + d.teams.map(t => `
     <div class="page"><div class="frame"></div>
       <div class="corner c1">${GN.sprite('tree', 80)}</div><div class="corner c2">${GN.sprite('star', 80)}</div>
       <div class="inner">

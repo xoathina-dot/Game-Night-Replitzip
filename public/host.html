@@ -41,6 +41,14 @@ button:disabled{opacity:.4}
 .ans .pts,.bh .pts{min-width:34px;text-align:center;font-weight:900;font-size:17px;color:var(--mustard)}
 .ans button{padding:9px 12px;font-size:18px;min-width:44px}
 .ans .auto{font-size:12px;opacity:.75}
+.lyr{margin:6px 0 4px;line-height:1.7;font-weight:700;font-size:17px}
+.lyr span{padding:1px 3px}
+.lyr .okw{background:#3aa655;color:#fff}
+.lyr .errw{box-shadow:inset 0 -3px 0 #ff4136}
+.typed{background:#000;padding:8px 10px;margin:4px 0;font-weight:700;color:#3dff7a;box-shadow:0 0 0 2px #5ef0ff}
+.wp{display:flex;align-items:center;justify-content:center;gap:18px;margin:12px 0}
+.wp button{width:64px;height:56px;font-size:28px}
+.wp div{text-align:center}.wp b{display:block;font-size:40px;color:#ffd500;line-height:1}.wp span{font-size:13px;opacity:.75}
 .mk{padding:9px 12px;font-size:18px;min-width:46px}
 .sug-ok{box-shadow:inset 3px 0 0 #3dff7a}
 .sug-no{box-shadow:inset 3px 0 0 #ff4136}
@@ -96,8 +104,12 @@ const hm = location.hash.match(/pin=(\d{4})/);
 if (hm) { PIN = hm[1]; try { localStorage.setItem('gn_pin', PIN); } catch (e) { } history.replaceState(null, '', location.pathname); }
 if (!PIN) { try { PIN = localStorage.getItem('gn_pin'); } catch (e) { } }
 let S = null, conn = null, connected = false, armed = {};
-const TYPE = { confidence: 'Einsatz 1–4', mashup: 'Songs aufschreiben',  text: 'Antwort tippen', ab: 'A oder B', tf: 'Wahr/Falsch', order: 'Reihenfolge', clues: 'Hinweise', buzz: 'Buzzer', board: 'Kouizerolas-Tafel' };
-const PHASE = { awards: 'Auszeichnungen', lobby: 'Lobby', intro: 'Rundentitel', item: 'Frage', board: 'Tafel', scores: 'Punktestand', final: 'Finale' };
+let wordPts = {}; // Sing it back: Punkte pro Wort, je Frage und Team
+const normW = (w) => String(w || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+const wordsOf = (t) => String(t || '').split(/\s+/).map(normW).filter(Boolean);
+function autoWords(lyrics, typed) { const a = wordsOf(lyrics), b = wordsOf(typed); let n = 0; while (n < a.length && n < b.length && a[n] === b[n]) n++; return n; }
+const TYPE = { estimate: 'Schätzfrage', confidence: 'Einsatz 1–4', mashup: 'Songs aufschreiben',  text: 'Antwort tippen', ab: 'A oder B', tf: 'Wahr/Falsch', order: 'Reihenfolge', clues: 'Hinweise', buzz: 'Buzzer', board: 'Kouizerolas-Tafel' };
+const PHASE = { champion: 'Sieger-Reveal', awards: 'Auszeichnungen', lobby: 'Lobby', intro: 'Rundentitel', item: 'Frage', board: 'Tafel', scores: 'Punktestand', final: 'Finale' };
 
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 async function act(action, extra) {
@@ -135,7 +147,7 @@ const tm = () => GN.teamMap(S);
 function render() {
   const rd = S.round; const it = S.item;
   $('st').innerHTML = S.phase === 'lobby' ? `<b>Lobby</b>${S.teams.length} Teams verbunden` :
-    S.phase === 'final' ? `<b>Finale</b>Siegerehrung` : S.phase === 'awards' ? `<b>Auszeichnungen</b>${S.awardStep}/${(S.awards || []).length} gezeigt` :
+    S.phase === 'final' ? `<b>Siegerehrung</b>Gesamtwertung` : S.phase === 'awards' ? `<b>Auszeichnungen</b>${S.awardStep}/${(S.awards || []).length} gezeigt` :
     `<b>${esc(rd.title)}</b>Runde ${S.r + 1}/${S.nRounds} · ${PHASE[S.phase]}${S.phase === 'item' && rd.type !== 'board' ? ` ${S.i + 1}/${rd.n}` : ''}${S.revealed ? ' · aufgelöst' : ''}`;
   // Fokus im Umbenennen-Feld nicht zerstören
   const ae = document.activeElement;
@@ -146,6 +158,13 @@ function render() {
   if (S.phase === 'intro') h += `<section><h3>Auf der Bühne</h3><div class="card"><div class="q">${esc(rd.title)}</div><div class="muted" style="margin-top:6px">${esc(rd.rules)}</div><div style="margin-top:8px"><span class="pill">${TYPE[rd.type]}</span>${rd.n ? `<span class="pill">${rd.n} ${rd.type === 'board' ? 'Felder' : 'Fragen'}</span>` : ''}</div></div></section>`;
   if (S.phase === 'board') h += boardCard();
   if (S.phase === 'awards') h += `<section><h3>Auszeichnungen</h3><div class="card">${(S.awards || []).map((a, k) => `<div class="ans" style="${k < S.awardStep ? '' : 'opacity:.45'}"><div class="who"><b>${k < S.awardStep ? '✓ ' : ''}${esc(a.de)}</b><span>${esc(a.teams.map(id => (tm()[id] || {}).name).join(' & '))} · ${a.value}</span></div></div>`).join('') || '<div class="muted">Keine Auszeichnungen (zu wenig Spieldaten)</div>'}<div class="muted" style="margin-top:8px">„Weiter“ deckt die nächste Auszeichnung auf, danach kommt das Finale.</div></div></section>`;
+  if (S.phase === 'final' && S.hasFinale && !S.finale) {
+    const top = [...S.teams].sort((a, b) => b.score - a.score); const mx = top.length ? top[0].score : 0; const who = top.filter(t => t.score === mx).map(t => t.name).join(' & ');
+    h += `<section><h3>Überraschungsfinale</h3><div class="card"><div class="muted" style="margin-bottom:10px">Die Scheibe zerspringt auf der Bühne. Danach spielen nur die Mitglieder von <b style="color:#ffd500">${esc(who || '–')}</b> gegeneinander, jede Person mit dem eigenen Handy. Der Spielstand oben bleibt gespeichert (Urkunden, Auszeichnungen).</div>
+      <div class="row"><button class="pri" data-fin="1" ${S.teams.length ? '' : 'disabled'}>${armed.fin ? 'Wirklich? Scheibe einschlagen!' : '💥 Finale-Überraschung starten'}</button></div></div></section>`;
+  }
+  if (S.phase === 'champion') h += `<section><h3>Finale-Ergebnis</h3><div class="card">${[...S.teams].sort((a, b) => b.score - a.score).map((t, k) => `<div class="ans"><span class="sw" style="background:${t.color}"></span><div class="who"><b>${k + 1}. ${esc(t.name)}</b></div><div class="pts" style="font-size:22px">${t.score}</div></div>`).join('') || '<div class="muted">Keine Spieler</div>'}
+    <div class="muted" style="margin:10px 0">Auf der Bühne läuft der Trommelwirbel, dann kommt der Sieger. Die Urkunden enthalten jetzt auch eine Champion-Urkunde.</div><div class="row"><button class="pri" onclick="window.open('/urkunde','_blank')">🏆 Urkunden öffnen</button></div></div></section>`;
   if (S.phase === 'final') h += `<section><h3>Urkunden</h3><div class="card"><div class="muted" style="margin-bottom:10px">Am besten auf dem Laptop öffnen und drucken (oder als PDF speichern).</div><div class="row"><button class="pri" onclick="window.open('/urkunde','_blank')">🏆 Urkunden öffnen</button></div></div></section>`;
   if (S.phase === 'scores' || S.phase === 'final') h += `<section><h3>Punktestand</h3><div class="card">${[...S.teams].sort((a, b) => b.score - a.score).map((t, k) => `<div class="ans"><span class="sw" style="background:${t.color}"></span><div class="who"><b>${k + 1}. ${esc(t.name)}</b></div><div class="pts" style="font-size:22px">${t.score}</div></div>`).join('') || '<div class="muted">Keine Teams</div>'}</div></section>`;
   if (S.phase === 'item' && it) h += itemCard(it) + controls(it);
@@ -169,6 +188,7 @@ function boardCard() {
 function itemCard(it) {
   let body = '';
   switch (it.type) {
+    case 'estimate': body = `<div class="q">${esc(it.q)}</div><div class="a">${Number(it.a).toLocaleString('de-DE')}${it.unit ? ' ' + esc(it.unit) : ''}${it.info ? `<small>${esc(it.info)}</small>` : ''}</div>`; break;
     case 'text': body = `<div class="q">${esc(it.q)}</div>${it.img ? `<div class="muted" style="margin-top:4px">Foto: ${esc(it.imgName)} ${it.imgOk ? '✓' : '· fehlt noch'}</div>` : ''}<div class="a">${esc(it.a)}${it.info ? `<small>${esc(it.info)}</small>` : ''}</div>`; break;
     case 'ab': body = `<div class="q">${esc(it.q)}</div><div class="a">${it.correct === 'A' ? 'Α' : 'Β'}: ${esc(it.correct === 'A' ? it.A.label : it.B.label)}<small>Α ${esc(it.A.label)} (${esc(it.A.info)}) · Β ${esc(it.B.label)} (${esc(it.B.info)})</small></div>`; break;
     case 'tf': body = `<div class="q">${esc(it.q)}</div><div class="a">${it.a ? 'ΑΛΗΘΕΙΑ' : 'ΨΕΜΑ'}<small>${esc(it.why || '')}</small></div>`; break;
@@ -184,11 +204,11 @@ function itemCard(it) {
 function controls(it) {
   let h = '';
   if (it.type === 'clues') h += `<section><h3>Hinweise · ${it.clue + 1}/${it.total} sichtbar</h3><div class="row"><button data-clue="-1" ${it.clue <= 0 ? 'disabled' : ''}>◀ Zurück</button><button class="pri" data-clue="1" ${it.clue >= it.total - 1 || S.revealed ? 'disabled' : ''}>Nächster Hinweis ▶</button></div></section>`;
-  if (it.type === 'buzz' || it.type === 'board') {
+  if (it.type === 'buzz' || it.type === 'board' || it.buzzMode) {
     const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
     const q = S.buzz.queue.map(id => { const t = tm()[id]; if (!t) return ''; const out = S.buzz.out.includes(id); return `<div class="${out ? 'out' : (active[0] === id && !S.buzz.winner ? 'first' : '')}"><span class="sw" style="width:12px;height:22px;border-radius:4px;background:${t.color}"></span>${esc(t.name)}${S.buzz.winner === id ? ' ✓' : ''}</div>`; }).join('');
     h += `<section><h3>Buzzer · ${S.buzz.winner ? 'entschieden' : S.buzz.open ? 'offen' : 'gesperrt'}</h3><div class="card"><div class="queue">${q || '<div class="muted" style="background:none;font-size:15px;font-weight:700">Noch hat niemand gebuzzert.</div>'}</div>
-      <div class="bigbtns"><button class="ok" data-a="buzzRight" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✓ Richtig</button><button class="no" data-a="buzzWrong" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✗ Falsch</button></div>
+      ${it.words ? wordsPanel(it, active) : `<div class="bigbtns"><button class="ok" data-a="buzzRight" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✓ Richtig${it.buzzMode ? ' (+' + (it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1) + ')' : ''}</button><button class="no" data-a="buzzWrong" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✗ Falsch${it.buzzMode ? ' (−1)' : ''}</button></div>`}
       <div class="row" style="margin-top:10px"><button data-a="buzzReset">Buzzer zurücksetzen</button><button data-a="buzzLock">${S.buzz.open ? 'Sperren' : 'Öffnen'}</button></div>
       ${S.cycleUsed && (S.cycleUsed.length || (S.round && S.round.type === 'buzz')) && S.cycleUsed !== undefined && it.type === 'buzz' && S.cycleUsed.length ? `<div class="muted" style="margin-top:12px">Schon dran in diesem Durchgang: ${S.cycleUsed.map(id => tm()[id] ? esc(tm()[id].name) : '').filter(Boolean).join(', ')}. Wenn alle dran waren, geht es automatisch von vorne los.</div><div class="row" style="margin-top:8px"><button data-a="cycleReset">Durchgang neu starten</button></div>` : ''}
       ${it.hasAudio ? `<div class="row" style="margin-top:10px"><button class="pri" data-audio="play">▶ Abspielen</button><button data-audio="stop">⏹ Stopp</button></div>` : ''}</div></section>`;
@@ -218,6 +238,7 @@ function controls(it) {
       let v = a.v;
       if (it.type === 'ab') v = a.v ? (a.v === 'A' ? 'Α · ' + it.A.label : 'Β · ' + it.B.label) : null;
       if (it.type === 'tf') v = a.v ? (a.v === 'T' ? 'Αλήθεια' : 'Ψέμα') : null;
+      if (it.type === 'estimate' && a.v !== null) v = `${Number(a.v).toLocaleString('de-DE')} · Abstand ${Number(Math.abs(a.v - it.a).toFixed(2)).toLocaleString('de-DE')}`;
       if (it.type === 'order') v = a.v ? `${a.auto}/${it.items.length} richtig` : null;
       if (it.type === 'clues' && a.v) v = `${a.v} · bei Hinweis ${a.clue + 1}`;
       let isOk, hint = '';
@@ -226,7 +247,7 @@ function controls(it) {
         hint = a.v !== null ? `<div class="auto">${a.mark === null ? 'Vorschlag: ' + (a.auto ? 'richtig' : 'falsch') : 'bewertet'}</div>` : '';
       } else {
         isOk = a.mark !== null ? a.mark : (it.type === 'order' ? null : a.auto);
-        hint = a.mark === null && a.v !== null && it.type !== 'order' ? `<div class="auto">automatisch: ${a.auto ? 'richtig' : 'falsch'}</div>` : (a.mark !== null ? `<div class="auto">von dir korrigiert</div>` : '');
+        hint = a.mark === null && a.v !== null && it.type !== 'order' ? `<div class="auto">automatisch: ${it.type === 'estimate' ? (a.auto ? 'am nächsten dran' : 'weiter weg') : (a.auto ? 'richtig' : 'falsch')}</div>` : (a.mark !== null ? `<div class="auto">von dir korrigiert</div>` : '');
       }
       return `<div class="ans ${manual && a.mark === null && a.v !== null ? sugCls(a.auto) : ''}"><span class="sw" style="background:${t.color}"></span><div class="who"><b>${esc(t.name)}</b><span class="${v === null ? 'none' : ''}">${v === null ? 'noch keine Antwort' : esc(v)}</span>${hint}</div>
         ${ptsTxt}${mk(a.id, null, true, isOk === true, 'ok')}${mk(a.id, null, false, isOk === false && a.v !== null, 'no')}</div>`;
@@ -243,6 +264,21 @@ function controls(it) {
   }
   return h;
 }
+function wordsPanel(it, active) {
+  const cur = (active.length && !S.buzz.winner) ? active[0] : null;
+  const raw = String(it.lyrics || '').split(/\s+/).filter(Boolean);
+  if (!cur) return `<div class="muted">Text ab dem Stopp:</div><div class="lyr">${raw.map(w => `<span>${esc(w)}</span>`).join(' ') || '<i>noch kein Liedtext in quiz.js</i>'}</div>`;
+  const typed = (S.hostAnswers.find(a => a.id === cur) || {}).v || '';
+  const k = `${S.r}:${S.i}:${cur}`;
+  const auto = typed ? autoWords(it.lyrics, typed) : 0;
+  if (!wordPts[k] || (!wordPts[k].touched && wordPts[k].auto !== auto)) wordPts[k] = { n: auto, auto, touched: false };
+  const n = wordPts[k].n;
+  const lyr = raw.map((w, i) => `<span class="${i < n ? 'okw' : (i === n ? 'errw' : '')}">${esc(w)}</span>`).join(' ');
+  return `<div class="muted">Text ab dem Stopp (grün = gezählt):</div><div class="lyr">${lyr || '<i>noch kein Liedtext in quiz.js</i>'}</div>
+    <div class="muted" style="margin-top:8px">${typed ? 'Getippt vom Team:' : 'Das Team singt oder tippt gerade…'}</div>${typed ? `<div class="typed">${esc(typed)}</div><div class="muted" style="font-size:13px">Automatisch gezählt: ${auto} Wörter bis zum ersten Fehler</div>` : ''}
+    <div class="wp"><button data-wp="-1">−</button><div><b>${n}</b><span>${n === 1 ? 'Punkt' : 'Punkte'}</span></div><button data-wp="1">+</button></div>
+    <div class="bigbtns"><button class="ok" data-words="${k}">✓ ${n} ${n === 1 ? 'Punkt' : 'Punkte'} geben</button><button class="no" data-a="buzzWrong">✗ Falsch (0)</button></div>`;
+}
 function timerCard() {
   if (S.phase !== 'item') return '';
   return `<section><h3>Timer</h3><div class="row"><button data-timer="15">15 s</button><button data-timer="30">30 s</button><button data-timer="60">60 s</button><button data-timer="0">Stopp</button></div></section>`;
@@ -257,6 +293,7 @@ function tools(open) {
     ${S.itemTitles && (S.phase === 'item' || S.phase === 'intro' || S.phase === 'scores') ? `<h3 style="margin-top:14px">Zu Frage springen</h3><select id="jumpItem"><option value="">Frage wählen…</option>${S.itemTitles.map((t, k) => `<option value="${k}">${k + 1}. ${esc(t)}</option>`).join('')}</select>` : ''}
     <h3 style="margin-top:14px">Sonstiges</h3><div class="card"><div class="row"><button data-a="lobby">Zur Lobby</button><button data-a="final">Zum Finale</button></div>
       <div class="row" style="margin-top:8px"><button data-a="botsAdd">🤖 3 Test-Teams dazu</button><button data-a="botsRemove">Test-Teams entfernen</button></div>
+      ${S.finale ? `<div class="row" style="margin-top:8px"><button data-finabort="1" class="${armed.fa ? 'no' : ''}">${armed.fa ? 'Wirklich? Finale-Punkte weg' : 'Finale abbrechen (zurück zur Gesamtwertung)'}</button></div>` : ''}
       <div class="row" style="margin-top:8px"><button data-a="awards">Zu den Auszeichnungen</button><button onclick="window.open('/urkunde','_blank')">Urkunden</button></div>
       <div class="row" style="margin-top:8px"><button data-a="reload">Fragen neu laden</button><button data-sound="fanfare">🎺 Fanfare</button></div>
       <div class="row" style="margin-top:8px"><button data-new="keep" class="${armed.keep ? 'no' : ''}">${armed.keep ? 'Wirklich? Punkte weg' : 'Neues Spiel, Teams behalten'}</button></div>
@@ -268,6 +305,11 @@ function tools(open) {
 function arm(k) { armed[k] = true; render(); setTimeout(() => { armed[k] = false; if (S) render(); }, 3000); }
 function bind() {
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+  document.querySelectorAll('[data-wp]').forEach(b => b.onclick = () => {
+    const k = Object.keys(wordPts).find(x => document.querySelector(`[data-words="${x}"]`)); if (!k) return;
+    wordPts[k].n = Math.max(0, wordPts[k].n + (+b.dataset.wp)); wordPts[k].touched = true; render();
+  });
+  document.querySelectorAll('[data-words]').forEach(b => b.onclick = () => act('buzzWords', { pts: (wordPts[b.dataset.words] || { n: 0 }).n }));
   document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { const [c, v] = b.dataset.pick.split(',').map(Number); act('pick', { c, v }); });
   document.querySelectorAll('[data-clue]').forEach(b => b.onclick = () => act('clue', { dir: +b.dataset.clue }));
   document.querySelectorAll('[data-audio]').forEach(b => b.onclick = () => act('audio', { cmd: b.dataset.audio }));
@@ -284,6 +326,8 @@ function bind() {
   });
   document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => act('adjust', { team: b.dataset.adj, delta: +b.dataset.d }));
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const k = 'rm' + b.dataset.rm; if (armed[k]) { armed[k] = false; act('remove', { team: b.dataset.rm }); } else arm(k); });
+  document.querySelectorAll('[data-fin]').forEach(b => b.onclick = () => { if (armed.fin) { armed.fin = false; act('finaleStart'); } else arm('fin'); });
+  document.querySelectorAll('[data-finabort]').forEach(b => b.onclick = () => { if (armed.fa) { armed.fa = false; act('finaleAbort'); } else arm('fa'); });
   document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const k = b.dataset.new; if (armed[k]) { armed[k] = false; act('newgame', { keepTeams: k === 'keep' }); } else arm(k); });
   document.querySelectorAll('input[data-team]').forEach(i => {
     const done = () => { if (i.value.trim() && i.value.trim() !== (tm()[i.dataset.team] || {}).name) act('rename', { team: i.dataset.team, name: i.value.trim() }); };
@@ -320,12 +364,13 @@ function renderNav() {
   if (S.phase === 'lobby') nl = 'Spiel starten ▶';
   else if (S.phase === 'intro') nl = rd.type === 'board' ? 'Zur Tafel ▶' : 'Erste Frage ▶';
   else if (S.phase === 'item' && rd.type === 'board') nl = 'Zur Tafel ▶';
-  else if (S.phase === 'item' && S.i === rd.n - 1) nl = 'Punktestand ▶';
+  else if (S.phase === 'item' && S.i === rd.n - 1) nl = rd.finale ? 'Sieger-Reveal ▶' : 'Punktestand ▶';
   else if (S.phase === 'board') nl = 'Runde beenden ▶';
   else if (S.phase === 'scores') nl = S.r < S.nRounds - 1 ? 'Nächste Runde ▶' : 'Auszeichnungen ▶';
   else if (S.phase === 'awards') nl = S.awardStep < (S.awards || []).length ? 'Nächste Auszeichnung ▶' : 'Finale ▶';
   else if (S.phase === 'final') nl = '🎉';
-  n.textContent = nl; n.disabled = S.phase === 'final';
+  else if (S.phase === 'champion') nl = '👑';
+  n.textContent = nl; n.disabled = S.phase === 'final' || S.phase === 'champion';
   p.onclick = () => act('prev'); n.onclick = () => act('next');
 }
 if (PIN) start(); else showLogin();
