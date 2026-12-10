@@ -784,7 +784,7 @@ const server = http.createServer(async (req, res) => {
       const role = u.searchParams.get('role');
       const c = { res, role: 'screen' };
       if (role === 'host') {
-        if (!pinOk(req, u.searchParams.get('pin'))) return json(res, 403, { error: 'pin' });
+        if (pinBlocked(req) || u.searchParams.get('pin') !== PIN) return json(res, 403, { error: 'pin' });
         c.role = 'host';
       } else if (role === 'play') {
         const t = S.teams.find(x => x.id === u.searchParams.get('team') && x.token === u.searchParams.get('token'));
@@ -904,6 +904,13 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       if (!pinOk(req, b.pin)) return json(res, 403, { error: pinBlocked(req) ? 'Zu viele Versuche, bitte 10 Minuten warten.' : 'PIN falsch' });
       if (b.action === 'check') return json(res, 200, { ok: true });
+      if (b.action === 'newPin') {
+        let np; do { np = String(crypto.randomInt(1000, 10000)); } while (np === PIN);
+        PIN = np; pinFails.clear();
+        await flushSave();
+        console.log(`  Neue Moderations-PIN: ${PIN}`);
+        return json(res, 200, { ok: true, pin: PIN });
+      }
       const ok = hostAction(b);
       broadcast();
       return json(res, ok ? 200 : 400, { ok });
