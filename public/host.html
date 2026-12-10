@@ -261,6 +261,7 @@ function tools(open) {
       <div class="row" style="margin-top:8px"><button data-a="reload">Fragen neu laden</button><button data-sound="fanfare">🎺 Fanfare</button></div>
       <div class="row" style="margin-top:8px"><button data-new="keep" class="${armed.keep ? 'no' : ''}">${armed.keep ? 'Wirklich? Punkte weg' : 'Neues Spiel, Teams behalten'}</button></div>
       <div class="row" style="margin-top:8px"><button data-new="all" class="${armed.all ? 'no' : ''}">${armed.all ? 'Wirklich? Alles weg' : 'Alles zurücksetzen'}</button></div>
+      <div class="row" style="margin-top:8px"><button data-newpin="1" class="${armed.pin ? 'no' : ''}">${armed.pin ? 'Wirklich? Andere Geräte werden abgemeldet' : '🔑 Neue PIN erzeugen'}</button></div>
       <div class="muted" style="margin-top:8px">PIN: ${esc(S.pin)} · <a href="#" id="lo" style="color:var(--mustard)">abmelden</a></div></div>
   </details></section>`;
 }
@@ -293,6 +294,15 @@ function bind() {
   const ji = $('jumpItem'); if (ji) ji.onchange = () => { if (ji.value !== '') act('item', { i: +ji.value }); };
   document.querySelectorAll('[data-jr]').forEach(a => a.onclick = (e) => { e.preventDefault(); act('jokerSet', { team: a.dataset.jr, r: null }); });
   document.querySelectorAll('[data-pr]').forEach(a => a.onclick = (e) => { e.preventDefault(); act('peekReset', { team: a.dataset.pr }); });
+  document.querySelectorAll('[data-newpin]').forEach(b => b.onclick = async () => {
+    if (!armed.pin) { arm('pin'); return; }
+    armed.pin = false;
+    const r = await api('/api/host', { pin: PIN, action: 'newPin' });
+    if (!r.ok || !r.pin) { toast(r.error || 'Hat nicht geklappt'); return; }
+    PIN = r.pin; try { localStorage.setItem('gn_pin', PIN); } catch (e) { }
+    if (conn) conn.close(); start();
+    const d = document.createElement('div'); d.className = 'toast'; d.style.background = '#3aa655'; d.textContent = 'Neue PIN: ' + PIN + ' (dieses Gerät bleibt angemeldet)'; document.body.appendChild(d); setTimeout(() => d.remove(), 6000);
+  });
   const lo = $('lo'); if (lo) lo.onclick = (e) => { e.preventDefault(); logout(); };
 }
 function renderNav() {
