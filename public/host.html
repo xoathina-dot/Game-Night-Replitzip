@@ -41,6 +41,14 @@ button:disabled{opacity:.4}
 .ans .pts,.bh .pts{min-width:34px;text-align:center;font-weight:900;font-size:17px;color:var(--mustard)}
 .ans button{padding:9px 12px;font-size:18px;min-width:44px}
 .ans .auto{font-size:12px;opacity:.75}
+.lyr{margin:6px 0 4px;line-height:1.7;font-weight:700;font-size:17px}
+.lyr span{padding:1px 3px}
+.lyr .okw{background:#3aa655;color:#fff}
+.lyr .errw{box-shadow:inset 0 -3px 0 #ff4136}
+.typed{background:#000;padding:8px 10px;margin:4px 0;font-weight:700;color:#3dff7a;box-shadow:0 0 0 2px #5ef0ff}
+.wp{display:flex;align-items:center;justify-content:center;gap:18px;margin:12px 0}
+.wp button{width:64px;height:56px;font-size:28px}
+.wp div{text-align:center}.wp b{display:block;font-size:40px;color:#ffd500;line-height:1}.wp span{font-size:13px;opacity:.75}
 .mk{padding:9px 12px;font-size:18px;min-width:46px}
 .sug-ok{box-shadow:inset 3px 0 0 #3dff7a}
 .sug-no{box-shadow:inset 3px 0 0 #ff4136}
@@ -96,6 +104,10 @@ const hm = location.hash.match(/pin=(\d{4})/);
 if (hm) { PIN = hm[1]; try { localStorage.setItem('gn_pin', PIN); } catch (e) { } history.replaceState(null, '', location.pathname); }
 if (!PIN) { try { PIN = localStorage.getItem('gn_pin'); } catch (e) { } }
 let S = null, conn = null, connected = false, armed = {};
+let wordPts = {}; // Sing it back: Punkte pro Wort, je Frage und Team
+const normW = (w) => String(w || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+const wordsOf = (t) => String(t || '').split(/\s+/).map(normW).filter(Boolean);
+function autoWords(lyrics, typed) { const a = wordsOf(lyrics), b = wordsOf(typed); let n = 0; while (n < a.length && n < b.length && a[n] === b[n]) n++; return n; }
 const TYPE = { confidence: 'Einsatz 1–4', mashup: 'Songs aufschreiben',  text: 'Antwort tippen', ab: 'A oder B', tf: 'Wahr/Falsch', order: 'Reihenfolge', clues: 'Hinweise', buzz: 'Buzzer', board: 'Kouizerolas-Tafel' };
 const PHASE = { awards: 'Auszeichnungen', lobby: 'Lobby', intro: 'Rundentitel', item: 'Frage', board: 'Tafel', scores: 'Punktestand', final: 'Finale' };
 
@@ -188,7 +200,7 @@ function controls(it) {
     const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
     const q = S.buzz.queue.map(id => { const t = tm()[id]; if (!t) return ''; const out = S.buzz.out.includes(id); return `<div class="${out ? 'out' : (active[0] === id && !S.buzz.winner ? 'first' : '')}"><span class="sw" style="width:12px;height:22px;border-radius:4px;background:${t.color}"></span>${esc(t.name)}${S.buzz.winner === id ? ' ✓' : ''}</div>`; }).join('');
     h += `<section><h3>Buzzer · ${S.buzz.winner ? 'entschieden' : S.buzz.open ? 'offen' : 'gesperrt'}</h3><div class="card"><div class="queue">${q || '<div class="muted" style="background:none;font-size:15px;font-weight:700">Noch hat niemand gebuzzert.</div>'}</div>
-      <div class="bigbtns"><button class="ok" data-a="buzzRight" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✓ Richtig${it.buzzMode ? ' (+' + (it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1) + ')' : ''}</button><button class="no" data-a="buzzWrong" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✗ Falsch${it.buzzMode ? ' (−1)' : ''}</button></div>
+      ${it.words ? wordsPanel(it, active) : `<div class="bigbtns"><button class="ok" data-a="buzzRight" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✓ Richtig${it.buzzMode ? ' (+' + (it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1) + ')' : ''}</button><button class="no" data-a="buzzWrong" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✗ Falsch${it.buzzMode ? ' (−1)' : ''}</button></div>`}
       <div class="row" style="margin-top:10px"><button data-a="buzzReset">Buzzer zurücksetzen</button><button data-a="buzzLock">${S.buzz.open ? 'Sperren' : 'Öffnen'}</button></div>
       ${S.cycleUsed && (S.cycleUsed.length || (S.round && S.round.type === 'buzz')) && S.cycleUsed !== undefined && it.type === 'buzz' && S.cycleUsed.length ? `<div class="muted" style="margin-top:12px">Schon dran in diesem Durchgang: ${S.cycleUsed.map(id => tm()[id] ? esc(tm()[id].name) : '').filter(Boolean).join(', ')}. Wenn alle dran waren, geht es automatisch von vorne los.</div><div class="row" style="margin-top:8px"><button data-a="cycleReset">Durchgang neu starten</button></div>` : ''}
       ${it.hasAudio ? `<div class="row" style="margin-top:10px"><button class="pri" data-audio="play">▶ Abspielen</button><button data-audio="stop">⏹ Stopp</button></div>` : ''}</div></section>`;
@@ -243,6 +255,21 @@ function controls(it) {
   }
   return h;
 }
+function wordsPanel(it, active) {
+  const cur = (active.length && !S.buzz.winner) ? active[0] : null;
+  const raw = String(it.lyrics || '').split(/\s+/).filter(Boolean);
+  if (!cur) return `<div class="muted">Text ab dem Stopp:</div><div class="lyr">${raw.map(w => `<span>${esc(w)}</span>`).join(' ') || '<i>noch kein Liedtext in quiz.js</i>'}</div>`;
+  const typed = (S.hostAnswers.find(a => a.id === cur) || {}).v || '';
+  const k = `${S.r}:${S.i}:${cur}`;
+  const auto = typed ? autoWords(it.lyrics, typed) : 0;
+  if (!wordPts[k] || (!wordPts[k].touched && wordPts[k].auto !== auto)) wordPts[k] = { n: auto, auto, touched: false };
+  const n = wordPts[k].n;
+  const lyr = raw.map((w, i) => `<span class="${i < n ? 'okw' : (i === n ? 'errw' : '')}">${esc(w)}</span>`).join(' ');
+  return `<div class="muted">Text ab dem Stopp (grün = gezählt):</div><div class="lyr">${lyr || '<i>noch kein Liedtext in quiz.js</i>'}</div>
+    <div class="muted" style="margin-top:8px">${typed ? 'Getippt vom Team:' : 'Das Team singt oder tippt gerade…'}</div>${typed ? `<div class="typed">${esc(typed)}</div><div class="muted" style="font-size:13px">Automatisch gezählt: ${auto} Wörter bis zum ersten Fehler</div>` : ''}
+    <div class="wp"><button data-wp="-1">−</button><div><b>${n}</b><span>${n === 1 ? 'Punkt' : 'Punkte'}</span></div><button data-wp="1">+</button></div>
+    <div class="bigbtns"><button class="ok" data-words="${k}">✓ ${n} ${n === 1 ? 'Punkt' : 'Punkte'} geben</button><button class="no" data-a="buzzWrong">✗ Falsch (0)</button></div>`;
+}
 function timerCard() {
   if (S.phase !== 'item') return '';
   return `<section><h3>Timer</h3><div class="row"><button data-timer="15">15 s</button><button data-timer="30">30 s</button><button data-timer="60">60 s</button><button data-timer="0">Stopp</button></div></section>`;
@@ -268,6 +295,11 @@ function tools(open) {
 function arm(k) { armed[k] = true; render(); setTimeout(() => { armed[k] = false; if (S) render(); }, 3000); }
 function bind() {
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+  document.querySelectorAll('[data-wp]').forEach(b => b.onclick = () => {
+    const k = Object.keys(wordPts).find(x => document.querySelector(`[data-words="${x}"]`)); if (!k) return;
+    wordPts[k].n = Math.max(0, wordPts[k].n + (+b.dataset.wp)); wordPts[k].touched = true; render();
+  });
+  document.querySelectorAll('[data-words]').forEach(b => b.onclick = () => act('buzzWords', { pts: (wordPts[b.dataset.words] || { n: 0 }).n }));
   document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { const [c, v] = b.dataset.pick.split(',').map(Number); act('pick', { c, v }); });
   document.querySelectorAll('[data-clue]').forEach(b => b.onclick = () => act('clue', { dir: +b.dataset.clue }));
   document.querySelectorAll('[data-audio]').forEach(b => b.onclick = () => act('audio', { cmd: b.dataset.audio }));

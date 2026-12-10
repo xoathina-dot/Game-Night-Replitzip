@@ -59,7 +59,10 @@ Die Runden
                       (jede nur einmal, 4 = am sichersten). Du hakst jede Antwort ab, das Team bekommt die
                       gesetzten Punkte für jede richtige Antwort.
 4 Η Κότα ή το Αυγό;   A oder B am Handy, automatisch gewertet, 2 Punkte.
-5 Sing it back        Buzzer, du wertest mit Richtig/Falsch (2 Punkte).
+5 Sing it back        Die Musik stoppt irgendwo (in quiz.js "to" = Sekunde, an der sie stoppt). Wer zuerst buzzert,
+                      singt weiter oder tippt den Text ins Handy. 1 Punkt pro richtigem Wort bis zum ersten Fehler.
+                      Auf dem Tablet siehst du den Liedtext (lyrics) und, falls getippt, den Text des Teams mit
+                      automatischer Zählung. Mit − / + korrigieren, dann "Punkte geben". "Falsch (0)" = nächstes Team.
 6 Βάλ' τα στη σειρά!  Reihenfolge am Handy. Alles richtig = 3 Punkte, mindestens 4 richtige Positionen = 1 Punkt.
 7 Who dis?            Buzzer-Runde. Du deckst die Hinweise nacheinander auf. Wer zuerst buzzert und richtig liegt,
                       bekommt die Punkte des aktuellen Hinweises (Hinweis 1 = 5 Punkte ... Hinweis 5 = 1 Punkt).

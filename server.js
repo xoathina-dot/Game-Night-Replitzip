@@ -453,6 +453,14 @@ function hostAction(b) {
       S.buzz.winner = cur; S.buzz.open = false; S.revealed = true; S.timer = null; fx('right');
       break;
     }
+    case 'buzzWords': {
+      const cur = S.buzz.queue.find(id => !S.buzz.out.includes(id));
+      if (!cur) break;
+      const pts = Math.max(0, Math.min(200, parseInt(b.pts, 10) || 0));
+      setPts(cur, key, pts);
+      S.buzz.winner = cur; S.buzz.open = false; S.revealed = true; S.timer = null; S.audio = null; fx(pts > 0 ? 'right' : 'wrong');
+      break;
+    }
     case 'buzzWrong': {
       const cur = S.buzz.queue.find(id => !S.buzz.out.includes(id));
       if (!cur) break;
@@ -542,9 +550,9 @@ function itemView(forHost) {
       if (R) v.songs = it.songs.map(x => ({ t: x.t, i: x.i }));
       break;
     case 'buzz':
-      v.q = it.q || rd.prompt || ''; v.hasAudio = !!it.audio; v.audioOk = mediaOk(it.audio); v.audioName = it.audio || null;
+      v.q = it.q || rd.prompt || ''; v.hasAudio = !!it.audio; v.words = !!rd.words; v.audioOk = mediaOk(it.audio); v.audioName = it.audio || null;
       v.img = it.img ? '/media/' + it.img : null; v.imgOk = mediaOk(it.img); v.imgName = it.img || null;
-      if (R) { v.a = it.a; v.info = it.info || null; }
+      if (R) { v.a = it.a; v.info = it.info || null; if (rd.words) v.lyrics = it.lyrics || ''; }
       break;
     case 'board': {
       const cat = rd.categories[S.cell.c];
@@ -883,6 +891,13 @@ const server = http.createServer(async (req, res) => {
         if (active[0] === t.id) { fx('buzz'); S.fx.team = t.id; S.timer = null; S.stats.first[t.id] = (S.stats.first[t.id] || 0) + 1; }
         broadcast();
         return json(res, 200, { ok: true, pos: active.indexOf(t.id) });
+      }
+      if (rd.type === 'buzz' && rd.words) {
+        const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
+        if (S.revealed || S.buzz.winner || active[0] !== t.id) return json(res, 409, { error: 'Δεν είναι η σειρά σας.' });
+        const txt = String(b.value || '').trim().slice(0, 400); if (!txt) return json(res, 400, { error: 'leer' });
+        S.answers[key] = S.answers[key] || {}; S.answers[key][t.id] = { v: txt, t: Date.now() }; fx('tick');
+        broadcast(); return json(res, 200, { ok: true });
       }
       if (S.revealed) return json(res, 409, { error: 'Schon aufgelöst.' });
       S.answers[key] = S.answers[key] || {};

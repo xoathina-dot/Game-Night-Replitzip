@@ -30,6 +30,7 @@ main{flex:1;display:flex;flex-direction:column;gap:22px}
 .rt{font-weight:800;font-size:22px;line-height:1.2}
 .q{font-weight:800;font-size:20px;line-height:1.3;text-shadow:2px 2px 0 #000}
 .muted{opacity:.75;font-weight:500}
+textarea{width:100%;font-family:var(--rd);font-size:19px;font-weight:800;padding:12px 14px;border:0;background:#000;color:var(--gr);outline:none;box-shadow:0 0 0 3px var(--cy);resize:vertical}
 input[type=text]{width:100%;font-family:var(--rd);font-size:22px;font-weight:800;padding:14px 16px;border:0;border-radius:0;background:#000;color:var(--gr);outline:none;box-shadow:0 0 0 3px var(--cy);caret-color:var(--ye)}
 input[type=text]::placeholder{color:rgba(94,240,255,.45)}
 input[type=text]:focus{box-shadow:0 0 0 3px var(--ye)}
@@ -178,7 +179,7 @@ function render() {
   if (k === lastKey) return;
   // Während jemand tippt, nicht das Eingabefeld neu bauen
   const ae = document.activeElement;
-  if (ae && ae.tagName === 'INPUT' && $('main').contains(ae) && lastKey.split('|').slice(0, 7).join('|') === k.split('|').slice(0, 7).join('|')) { lastKey = k; return; }
+  if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && $('main').contains(ae) && lastKey.split('|').slice(0, 7).join('|') === k.split('|').slice(0, 7).join('|')) { lastKey = k; return; }
   const itemSig = [S.phase, S.r, S.i, S.item ? S.item.cat + ':' + S.item.value : ''].join('|');
   if (itemSig !== lastItemSig) { lastItemSig = itemSig; orderPick = []; draft = ''; editing = false; drafts = {}; confPts = null; peekRes = null; jokerArm = false; peekOpen = false; }
   lastKey = k;
@@ -289,6 +290,12 @@ function buzzUI(it, R) {
   else if ((S.cycleUsed || []).includes(S.me.id)) { stat = 'Παίξατε ήδη σε αυτόν τον γύρο. Περιμένετε να παίξουν όλες οι ομάδες.'; dis = true; }
   else if (!S.buzz.open) { stat = 'Ο buzzer είναι κλειστός'; dis = true; }
   const sub = it.buzzMode ? `<div class="clueno" style="margin-top:10px">${Array.from({ length: it.total }, (_, k) => `<i class="${k <= it.clue ? 'on' : ''}"></i>`).join('')}</div><div class="q" style="margin-top:10px;font-size:18px">Στοιχείο ${it.clue + 1}: ${esc(it.clues[it.clue] || '')}</div><div class="muted" style="margin-top:6px;font-size:15px">Σωστό τώρα: +${it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1} · Λάθος: −1</div>` : it.type === 'board' ? `<div class="q" style="margin-top:6px">${esc(it.cat)} · ${it.value} πόντ.</div><div class="q" style="margin-top:6px;font-size:18px;font-weight:700">${esc(it.q)}</div>` : `<div class="q" style="margin-top:6px">${esc(it.q)}</div>`;
+  if (it.words && pos === 0 && !S.buzz.winner && !R) {
+    const sent = S.mine && S.mine.v;
+    return head(it, sub) + `<div class="card" style="box-shadow:0 0 0 4px #fff,0 0 0 8px var(--win2),0 0 0 12px var(--gr)"><div class="label" style="color:var(--gr)">ΕΙΣΤΕ ΣΤΗ ΣΕΙΡΑ!</div><div class="q" style="margin:8px 0 12px">Συνεχίστε το τραγούδι: τραγουδήστε δυνατά ή γράψτε τους στίχους εδώ.</div>
+      <textarea id="lyr" rows="4" placeholder="Οι στίχοι που ακολουθούν…" autocomplete="off" autocorrect="off" spellcheck="false">${esc(drafts.lyr !== undefined ? drafts.lyr : (sent || ''))}</textarea><div style="height:10px"></div><button class="btn" id="lyrSend">${sent ? 'Αλλαγή' : 'Στείλτε'}</button>
+      ${sent ? '<div class="sent" style="margin-top:10px">Στάλθηκε ✓</div>' : ''}<div class="muted" style="font-size:14px;margin-top:8px">1 πόντος για κάθε σωστή λέξη, μέχρι το πρώτο λάθος.</div></div>`;
+  }
   return head(it, sub + (R && it.a ? `<div class="rt" style="margin-top:8px;color:var(--rust)">${esc(it.a)}</div>` : '') + (R && S.myResult && S.myResult.pts !== null ? resultBox() : '')) + `<div class="buzzwrap"><button class="buzzer ${cls}" id="bz" ${dis ? 'disabled' : ''}>BUZZ!</button><div class="bstat">${esc(stat)}</div></div>`;
 }
 function jokerCard(meT) {
@@ -326,6 +333,16 @@ function bindPeek(it) {
 }
 const caps = (s) => String(s || '').toLocaleUpperCase('el').normalize('NFD').replace(/([\u0370-\u03ff])[\u0301\u0342\u0313\u0314]+/g, '$1').normalize('NFC');
 function bindItem(it) {
+  const ly = $('lyr');
+  if (ly) {
+    ly.oninput = () => drafts.lyr = ly.value;
+    $('lyrSend').onclick = async () => {
+      const v = ly.value.trim(); if (!v) return;
+      const r = await api('/api/answer', { team: ME.team, token: ME.token, value: v });
+      if (r.ok) { drafts = {}; ly.blur(); lastKey = ''; render(); if (navigator.vibrate) navigator.vibrate(40); } else alertBox(r.error || 'Δεν στάλθηκε.');
+    };
+    return;
+  }
   if (it.type === 'confidence' && !S.revealed) {
     const vals = it.values;
     it.qs.forEach((q, k) => { const el = $('c' + k); if (el) el.oninput = () => drafts['c' + k] = el.value; });

@@ -120,17 +120,18 @@ module.exports = {
     },
     // ------------------------------------------------------------
     {
-      type: 'buzz', title: 'Sing it back to me', points: 2,
-      rules: 'Ακούστε την αρχή και συνεχίστε το τραγούδι. Όποιος πατήσει πρώτος, τραγουδάει!',
-      // Eigene Songs eintragen: Audiodateien in public/media/songs/ ablegen.
-      // q = was auf der Bühne steht, a = Titel/Interpret (siehst nur du, bis du auflöst)
+      type: 'buzz', title: 'Sing it back to me', words: true,
+      rules: 'Η μουσική σταματά κάπου στη μέση. Όποιος πατήσει πρώτος τον buzzer, συνεχίζει το τραγούδι: γράψτε τους στίχους στο κινητό ή τραγουδήστε! Ένας πόντος για κάθε σωστή λέξη, μέχρι το πρώτο λάθος.',
+      // words: true = 1 Punkt pro richtigem Wort bis zum ersten Fehler. Die Moderation zählt mit (oder übernimmt die getippten Wörter).
+      // q = was auf der Bühne steht, a = Titel/Interpret, lyrics = der Text ab der Stelle, an der die Musik stoppt
+      // from / to = Ausschnitt in Sekunden: bei "to" stoppt die Musik (0 = ganze Datei)
       items: [
-        { q: 'Τραγούδι 1', a: 'Titel und Interpret eintragen', audio: 'songs/sing-01.mp3', from: 0, to: 0 }, // from/to in Sekunden, 0 = ganze Datei
-        { q: 'Τραγούδι 2', a: 'Titel und Interpret eintragen', audio: 'songs/sing-02.mp3' },
-        { q: 'Τραγούδι 3', a: 'Titel und Interpret eintragen', audio: 'songs/sing-03.mp3' },
-        { q: 'Τραγούδι 4', a: 'Titel und Interpret eintragen', audio: 'songs/sing-04.mp3' },
-        { q: 'Τραγούδι 5', a: 'Titel und Interpret eintragen', audio: 'songs/sing-05.mp3' },
-        { q: 'Τραγούδι 6', a: 'Titel und Interpret eintragen', audio: 'songs/sing-06.mp3' }
+        { q: 'Τραγούδι 1', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-01.mp3', from: 0, to: 0 },
+        { q: 'Τραγούδι 2', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-02.mp3', from: 0, to: 0 },
+        { q: 'Τραγούδι 3', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-03.mp3', from: 0, to: 0 },
+        { q: 'Τραγούδι 4', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-04.mp3', from: 0, to: 0 },
+        { q: 'Τραγούδι 5', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-05.mp3', from: 0, to: 0 },
+        { q: 'Τραγούδι 6', a: 'Titel und Interpret eintragen', lyrics: 'Liedtext ab dem Stopp eintragen', audio: 'songs/sing-06.mp3', from: 0, to: 0 }
       ]
     },
     // ------------------------------------------------------------

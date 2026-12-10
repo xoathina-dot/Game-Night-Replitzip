@@ -570,7 +570,7 @@ function itemHtml(it) {
     case 'buzz':
       if (it.img) return `<div class="bzsplit"><div class="slide">${photo(it.img, it.imgOk, it.imgName, R ? it.info : '')}</div><div class="win bzside"><div class="lab">${esc(caps(S.round.title))} ${S.i + 1}</div><div class="q">${esc(it.q)}</div>${R ? ansHtml(it.a, '', 50) : `<div class="lab blink" style="color:var(--cyan)">ΠΑΤΗΣΤΕ ΤΟΝ BUZZER!</div>`}</div></div>`;
       return `<div class="bz"><div class="eq ${S.audio && S.audio.cmd === 'play' ? 'play' : ''}" id="eq">${'<i></i>'.repeat(8)}</div><div class="tt">${esc(caps(it.q))}</div>
-        ${it.hasAudio && !it.audioOk ? `<div class="nofile">AUDIO FEHLT: public/media/${esc(it.audioName)}</div>` : ''}${R ? ansHtml(it.a, '', 54) : `<div class="lab blink">ΠΑΤΗΣΤΕ ΤΟΝ BUZZER!</div>`}</div>`;
+        ${it.hasAudio && !it.audioOk ? `<div class="nofile">AUDIO FEHLT: public/media/${esc(it.audioName)}</div>` : ''}${R ? ansHtml(it.a, '', 54) + (it.lyrics ? `<div class="win" style="padding:22px 34px;max-width:1400px;font-weight:800;font-size:34px;line-height:1.4;text-shadow:3px 3px 0 #000">♪ ${esc(it.lyrics)}</div>` : '') : `<div class="lab blink">ΠΑΤΗΣΤΕ ΤΟΝ BUZZER!</div>`}</div>`;
     case 'board':
       return `<div class="win bq"><div class="chips"><span class="chip">${esc(caps(it.cat))}</span><span class="chip" style="color:var(--green);box-shadow:0 0 0 4px var(--green)">${it.value} PTS</span></div><div class="q tw" data-t="${esc(it.q)}" data-max="68" data-h="320"></div>${R ? ansHtml(it.a, '', 58) : ''}</div>`;
   }
