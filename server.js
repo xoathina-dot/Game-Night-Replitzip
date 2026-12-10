@@ -50,6 +50,12 @@ const PUBLIC = (process.env.PUBLIC_URL || (process.env.REPLIT_DEV_DOMAIN ? 'http
   (process.env.REPLIT_DOMAINS ? 'https://' + process.env.REPLIT_DOMAINS.split(',')[0] : '')).replace(/\/$/, '');
 let BASE = PUBLIC || `http://${IP}:${PORT}`;
 let ONLINE = !!PUBLIC;
+function reqBase(req) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (!host || /^(localhost|127\.|\[?::1)/.test(host) || !/[a-z]/i.test(host.split(':')[0])) return BASE;
+  const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+  return `${proto}://${host}`;
+}
 function learnBase(req) {
   if (PUBLIC) return;
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
@@ -629,6 +635,7 @@ function send(c) {
   if (c.role === 'host') v = hostView();
   else if (c.role === 'play') v = playView(c.team);
   else v = baseView();
+  if (c.base) v.joinUrl = c.base + '/play';
   try { c.res.write(`data: ${JSON.stringify(v)}\n\n`); } catch (e) { /* weg */ }
 }
 setInterval(() => { for (const c of clients) { try { c.res.write(': ping\n\n'); } catch (e) {} } }, 15000);
@@ -733,14 +740,15 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(302, { Location: '/play' }); return res.end();
     }
     if (req.method === 'GET' && PAGES[p]) return serveFile(res, path.join(PUB, PAGES[p]), req);
-    if (req.method === 'GET' && p === '/qr/play.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end(qrSvg(BASE + '/play')); }
+    if (req.method === 'GET' && p === '/qr/play.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }); return res.end(qrSvg(reqBase(req) + '/play')); }
     if (req.method === 'GET' && p === '/qr/host.svg') {
       if (!hostAllowed(req, u)) { res.writeHead(403); return res.end(); }
-      res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end(qrSvg(`${BASE}/host#pin=${PIN}`));
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }); return res.end(qrSvg(`${reqBase(req)}/host#pin=${PIN}`));
     }
     if (req.method === 'GET' && p === '/api/info') {
       if (!hostAllowed(req, u)) return json(res, 403, {});
-      return json(res, 200, { base: BASE, play: BASE + '/play', host: BASE + '/host', pin: PIN, title: QUIZ.title, online: ONLINE });
+      const rb = reqBase(req);
+      return json(res, 200, { base: rb, play: rb + '/play', host: rb + '/host', pin: PIN, title: QUIZ.title, online: ONLINE });
     }
     if (req.method === 'GET' && p === '/api/backup') {
       if (!backupPinOk(req)) return json(res, 403, { error: pinBlocked(req) ? 'Zu viele Versuche, bitte 10 Minuten warten.' : 'PIN falsch' });
@@ -782,7 +790,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && p === '/events') {
       const role = u.searchParams.get('role');
-      const c = { res, role: 'screen' };
+      const c = { res, role: 'screen', base: reqBase(req) };
       if (role === 'host') {
         if (pinBlocked(req) || u.searchParams.get('pin') !== PIN) return json(res, 403, { error: 'pin' });
         c.role = 'host';
