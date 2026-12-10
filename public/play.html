@@ -93,6 +93,9 @@ input[type=text]:focus{box-shadow:0 0 0 3px var(--ye)}
 .avname{text-align:center;margin-top:10px;color:var(--ye);min-height:22px}
 .mav{display:flex;align-items:center;padding:0 0 0 6px}
 .pk summary::-webkit-details-marker{display:none}
+.x2{display:inline-block;margin-top:8px;font-family:var(--px);font-size:11px;line-height:1.6;color:#000;background:var(--pk);padding:6px 10px}
+.cats{display:flex;flex-direction:column;gap:16px;padding:6px}
+.cats .btn{font-family:var(--rd);font-weight:800;font-size:20px;text-transform:none}
 .jk{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--win2),0 0 0 12px var(--ye)}
 .hidden{display:none!important}
 </style>
@@ -189,7 +192,7 @@ function render() {
   const m = $('main'); const it = S.item;
   switch (S.phase) {
     case 'lobby': m.innerHTML = waiting('Είστε μέσα!', 'Το παιχνίδι ξεκινά σε λίγο. Κοιτάξτε την τηλεόραση.'); break;
-    case 'intro': m.innerHTML = `<div class="card"><div class="label" style="color:var(--rust)">${S.round.finale ? 'Φινάλε' : 'Γύρος ' + (S.r + 1)}</div><div class="rt" style="font-size:30px;margin:4px 0 10px">${esc(S.round.title)}</div><div class="muted">${esc(S.round.rules)}</div></div>` + (S.round.finale ? '' : jokerCard(meT)) + waiting('Ετοιμαστείτε…'); bindJoker(); break;
+    case 'intro': m.innerHTML = `<div class="card"><div class="label" style="color:var(--rust)">${S.round.finale ? 'Φινάλε' : 'Γύρος ' + (S.r + 1)}</div>${S.round.double ? '<div class="x2">ΤΕΛΕΥΤΑΙΑ ΕΥΚΑΙΡΙΑ · ×2</div>' : ''}<div class="rt" style="font-size:30px;margin:4px 0 10px">${esc(S.round.title)}</div><div class="muted">${esc(S.round.rules)}</div></div>` + (S.round.finale ? '' : jokerCard(meT)) + waiting('Ετοιμαστείτε…'); bindJoker(); break;
     case 'awards': {
       const A = (S.awards || []).slice(0, S.awardStep);
       const mine = A.filter(a => a.teams.includes(S.me.id));
@@ -203,6 +206,20 @@ function render() {
       const pos = ts.findIndex(t => t.id === S.me.id) + 1;
       m.innerHTML = `<div class="card" style="text-align:center"><div class="label" style="color:var(--rust)">${S.phase === 'final' ? 'Τέλος!' : 'Βαθμολογία'}</div><div style="font-size:64px;font-weight:900;line-height:1.1;margin:6px 0">${pos}.</div><div class="rt">${S.me.score} πόντοι</div></div>` +
         `<div class="card">${ts.map((t, k) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;font-weight:${t.id === S.me.id ? 900 : 700}"><span style="width:26px">${k + 1}.</span>${t.avatar ? GN.sprite(t.avatar, 26) : `<span style="width:12px;height:12px;background:${t.color}"></span>`}<span style="flex:1;color:${t.color}">${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div>` + (S.phase === 'final' && S.awards ? `<div class="card"><div class="label">ΒΡΑΒΕΙΑ</div>${S.awards.filter(a => a.teams.includes(S.me.id)).map(a => `<div style="margin-top:8px;color:var(--ye)">🏆 ${esc(a.title)}</div>`).join('') || '<div class="muted" style="margin-top:8px">Του χρόνου! 😉</div>'}</div>` : '');
+      break;
+    }
+    case 'catpick': {
+      const cp = S.catpick || { options: [] }; const mine = cp.picker === S.me.id; const pt = S.teams.find(t => t.id === cp.picker);
+      if (mine) {
+        m.innerHTML = `<div class="card" style="box-shadow:0 0 0 4px #fff,0 0 0 8px var(--win2),0 0 0 12px var(--ye)"><div class="label">ΕΙΣΤΕ ΤΕΛΕΥΤΑΙΟΙ, ΔΙΑΛΕΓΕΤΕ ΕΣΕΙΣ!</div><div class="rt" style="margin:6px 0 4px">Ποια κατηγορία ακολουθεί;</div><div class="muted" style="font-size:15px">Κατηγορία ${cp.pos + 1} από ${cp.n}</div></div>` +
+          `<div class="cats">${cp.options.filter(o => !o.used).map(o => `<button class="btn" data-cat="${o.k}">${esc(o.name)}</button>`).join('')}</div>`;
+        document.querySelectorAll('[data-cat]').forEach(b => b.onclick = async () => {
+          document.querySelectorAll('[data-cat]').forEach(x => x.disabled = true);
+          const r = await api('/api/catpick', { team: ME.team, token: ME.token, k: +b.dataset.cat });
+          if (navigator.vibrate) navigator.vibrate(40);
+          if (!r.ok) { alertBox(r.error || 'Δεν έγινε.'); lastKey = ''; render(); }
+        });
+      } else m.innerHTML = waiting(`Η ομάδα «${pt ? pt.name : '…'}» διαλέγει κατηγορία…`, 'Κοιτάξτε την τηλεόραση.');
       break;
     }
     case 'champion': {

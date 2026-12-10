@@ -106,6 +106,16 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
 
 /* Rundentitel */
 .intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:36px}
+.x2{font-family:var(--px);font-size:34px;color:#000;background:var(--pink);padding:16px 26px;box-shadow:0 0 0 5px #fff,0 0 0 10px var(--pink),0 0 40px 10px rgba(255,61,129,.6);animation:x2p .5s steps(2) infinite}
+@keyframes x2p{50%{transform:scale(1.07)}}
+.hx2{color:var(--pink)}
+.catp{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;text-align:center}
+.catp .who{display:flex;align-items:center;gap:22px;font-weight:800;font-size:44px;text-shadow:3px 3px 0 #000}
+.catp .who .spr{width:96px;height:96px}
+.catp .sub{font-family:var(--px);font-size:24px;color:var(--cyan)}
+.catp .tiles{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;max-width:1600px}
+.catp .tile{text-shadow:none;min-width:330px;padding:30px 26px;background:var(--yellow);color:#000;font-weight:800;font-size:36px;box-shadow:inset -6px -6px 0 #c98b00,inset 6px 6px 0 #fff3a0,0 0 0 4px #000;animation:popin .5s steps(5) both}
+.catp .tile.u{background:#222;color:#555;box-shadow:0 0 0 4px #333;text-decoration:line-through}
 .intro .rn{font-family:var(--px);font-size:40px;color:var(--cyan);text-shadow:5px 5px 0 #003a5a}
 .intro .tt{font-family:var(--px);font-size:84px;line-height:1.25;color:var(--yellow);text-shadow:7px 7px 0 var(--pink),14px 14px 0 #3a0a4a;max-width:1500px}
 .intro .rules{font-weight:800;font-size:38px;line-height:1.35;max-width:1300px;text-shadow:3px 3px 0 #000;color:#e8ecff}
@@ -570,7 +580,8 @@ function render() {
   const rd = S.round;
   $('hl').textContent = (rd && rd.finale) ? 'FINAL STAGE' : (rd && S.phase !== 'lobby' && S.phase !== 'final' && S.phase !== 'awards') ? `ROUND ${S.r + 1}/${S.nRounds}` : (S.phase === 'final' || S.phase === 'awards' ? 'GAME OVER' : 'INSERT COIN');
   let r = '';
-  if (S.phase === 'item' && rd && rd.type !== 'board') r = `${caps(rd.title)} ${S.i + 1}/${rd.n}`;
+  if (S.phase === 'item' && rd && rd.type !== 'board') r = `${caps(rd.title)} ${S.i + 1}/${rd.n}${rd.double ? ' · ×2' : ''}`;
+  else if (S.phase === 'catpick') r = caps(rd.title);
   else if (S.phase === 'awards') r = 'AWARDS';
   else if (S.phase === 'champion') r = 'CHAMPION';
   else if (rd && S.phase !== 'lobby' && S.phase !== 'final') r = caps(rd.title);
@@ -597,10 +608,18 @@ function renderMain() {
           <div class="win y qrwin"><div class="lab">ΜΕ ΤΟ ΔΙΚΟ ΣΑΣ ΚΙΝΗΤΟ</div><img src="${playerQrSrc()}" alt=""></div></div>`;
         break;
       }
-      m.innerHTML = `<div class="intro on-in"><div class="rn">ROUND ${S.r + 1}</div><div class="tt">${esc(caps(S.round.title))}</div><div class="rules">${esc(S.round.rules)}</div><div class="ready blink">READY?</div></div>${qrMini()}`;
+      m.innerHTML = `<div class="intro on-in"><div class="rn">ROUND ${S.r + 1}</div>${S.round.double ? '<div class="x2">LAST CHANCE · ×2</div>' : ''}<div class="tt">${esc(caps(S.round.title))}</div><div class="rules">${esc(S.round.rules)}</div><div class="ready blink">READY?</div></div>${qrMini()}`;
       if (fresh) { sfx('power'); crt(); }
       break;
     case 'board': m.innerHTML = boardHtml(); break;
+    case 'catpick': {
+      const cp = S.catpick || { options: [] }; const t = S.teams.find(x => x.id === cp.picker);
+      m.innerHTML = `<div class="catp"><div class="sub">ΚΑΤΗΓΟΡΙΑ ${cp.pos + 1}/${cp.n} · ΔΙΑΛΕΓΕΙ Η ΤΕΛΕΥΤΑΙΑ ΟΜΑΔΑ</div>
+        <div class="who" style="color:${t ? t.color : '#fff'}">${t && t.avatar ? GN.sprite(t.avatar, 96, 'bounce') : ''}${t ? esc(t.name) : 'Η παρουσιάστρια'}</div>
+        <div class="tiles">${cp.options.map((o, k) => `<div class="tile ${o.used ? 'u' : ''}" style="animation-delay:${k * .12}s">${esc(o.name)}</div>`).join('')}</div>
+        <div class="ready blink" style="font-family:var(--px);font-size:26px;color:var(--yellow)">ΔΙΑΛΕΞΤΕ ΣΤΟ ΚΙΝΗΤΟ…</div></div>`;
+      break;
+    }
     case 'scores': m.innerHTML = scoresHtml(); m.dataset.sig = sig(); break;
     case 'final': m.innerHTML = finalHtml(); setTimeout(fireworks, 700); break;
     case 'champion': m.innerHTML = champHtml(); champReveal(); break;
