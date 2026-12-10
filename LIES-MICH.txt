@@ -35,6 +35,11 @@ In der Moderation (Lobby oder Werkzeuge) "3 Test-Teams dazu" tippen: drei Bot-Te
 antworten, buzzern und setzen auch mal den Joker. Vor dem echten Spiel: "Test-Teams entfernen" und
 unter Werkzeuge "Alles zurücksetzen". Deine eigenen Fotos/Songs einfach mit gleichem Namen drüberkopieren.
 
+Seiten vor dem Spiel prüfen
+---------------------------
+Im Projektordner `npm test` ausführen. Der Smoke-Test startet einen separaten Server und prüft Startseite,
+Teamseite, Bühne, Moderation und Urkunden-Seite, ohne den gespeicherten Spielstand zu verändern.
+
 Ablauf am Abend
 ---------------
 1. Im Browser öffnet sich die Startseite. "Bühne öffnen" klicken, das Fenster auf den Fernseher ziehen,

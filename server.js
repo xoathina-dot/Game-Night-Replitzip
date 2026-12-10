@@ -10,7 +10,7 @@ const qrcode = require('./lib/qrcode.js');
 
 const ROOT = __dirname;
 const PUB = path.join(ROOT, 'public');
-const DATA = path.join(ROOT, 'spielstand');
+const DATA = process.env.GAME_NIGHT_DATA_DIR || path.join(ROOT, 'spielstand');
 const STATE_FILE = path.join(DATA, 'spielstand.json');
 const PIN_FILE = path.join(DATA, 'pin.txt');
 const PORT = parseInt(process.env.PORT || '3000', 10);
