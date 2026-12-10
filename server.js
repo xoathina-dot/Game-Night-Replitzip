@@ -104,8 +104,19 @@ let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    fs.writeFile(STATE_FILE, JSON.stringify(S), () => {});
+    try { writeAtomic(STATE_FILE, JSON.stringify(S)); }
+    catch (e) { console.error('Spielstand konnte nicht gespeichert werden:', e); }
   }, 300);
+}
+function writeAtomic(file, contents) {
+  const temp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temp, contents, { mode: 0o600 });
+  fs.renameSync(temp, file);
+}
+function flushSave() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  writeAtomic(STATE_FILE, JSON.stringify(S));
 }
 
 // ---------- Helfer ----------
@@ -675,12 +686,20 @@ function pinOk(req, pin) {
   if (Date.now() - f.t > 600000) f.n = 0;
   f.n++; f.t = Date.now(); pinFails.set(ip, f); return false;
 }
+function backupPinOk(req) {
+  return pinOk(req, req.headers['x-host-pin']);
+}
 function hostAllowed(req, u) { return isLocal(req) || (u.searchParams.get('pin') && pinOk(req, u.searchParams.get('pin'))); }
 function json(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
-function body(req) {
+function body(req, maxBytes = 20000) {
   return new Promise((resolve) => {
-    let d = ''; req.on('data', ch => { d += ch; if (d.length > 20000) req.destroy(); });
-    req.on('end', () => { try { resolve(JSON.parse(d || '{}')); } catch (e) { resolve({}); } });
+    let d = '', tooLarge = false;
+    req.on('data', ch => {
+      if (tooLarge) return;
+      if (d.length + ch.length > maxBytes) { tooLarge = true; d = ''; return; }
+      d += ch;
+    });
+    req.on('end', () => { try { resolve(JSON.parse(tooLarge ? '{}' : (d || '{}'))); } catch (e) { resolve({}); } });
   });
 }
 function serveFile(res, file, req) {
@@ -724,6 +743,55 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/api/info') {
       if (!hostAllowed(req, u)) return json(res, 403, {});
       return json(res, 200, { base: BASE, play: BASE + '/play', host: BASE + '/host', pin: PIN, title: QUIZ.title, online: ONLINE });
+    }
+    if (req.method === 'GET' && p === '/api/backup') {
+      if (!backupPinOk(req)) return json(res, 403, { error: pinBlocked(req) ? 'Zu viele Versuche, bitte 10 Minuten warten.' : 'PIN falsch' });
+      flushSave();
+      const snapshot = { format: 'game-night-spielstand', version: 1, createdAt: new Date().toISOString(), pin: PIN, state: S };
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="spielstand-backup.json"',
+        'Cache-Control': 'no-store'
+      });
+      return res.end(JSON.stringify(snapshot, null, 2));
+    }
+    if (req.method === 'POST' && p === '/api/restore') {
+      const b = await body(req, 1000000);
+      if (!backupPinOk(req)) return json(res, 403, { error: pinBlocked(req) ? 'Zu viele Versuche, bitte 10 Minuten warten.' : 'PIN falsch' });
+      const snapshot = b.backup;
+      const state = snapshot && snapshot.state;
+      if (!snapshot || snapshot.format !== 'game-night-spielstand' || snapshot.version !== 1 ||
+          !/^\d{4}$/.test(String(snapshot.pin || '')) || !state || typeof state !== 'object' ||
+          Array.isArray(state) || !Number.isInteger(state.r) || state.r < 0 || state.r >= ROUNDS().length ||
+          !Array.isArray(state.teams) || !state.ledger || typeof state.ledger !== 'object' ||
+          Array.isArray(state.ledger)) {
+        return json(res, 400, { error: 'Backup-Datei ist ungültig oder nicht kompatibel.' });
+      }
+      try {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        const restored = Object.assign(freshState(), state);
+        const currentState = JSON.stringify(S);
+        try {
+          writeAtomic(PIN_FILE, String(snapshot.pin));
+          writeAtomic(STATE_FILE, JSON.stringify(restored));
+        } catch (e) {
+          try {
+            writeAtomic(PIN_FILE, PIN);
+            writeAtomic(STATE_FILE, currentState);
+          } catch (rollbackError) {
+            console.error('Rollback nach fehlgeschlagener Wiederherstellung misslungen:', rollbackError);
+          }
+          throw e;
+        }
+        PIN = String(snapshot.pin);
+        S = restored;
+      } catch (e) {
+        console.error('Spielstand konnte nicht wiederhergestellt werden:', e);
+        return json(res, 500, { error: 'Wiederherstellung fehlgeschlagen; aktueller Spielstand blieb aktiv.' });
+      }
+      broadcast();
+      return json(res, 200, { ok: true, message: 'Spielstand und PIN wiederhergestellt.' });
     }
     if (req.method === 'GET' && p === '/events') {
       const role = u.searchParams.get('role');

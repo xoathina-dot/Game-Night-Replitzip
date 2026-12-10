@@ -98,9 +98,40 @@ Fragen, Fotos, Songs ändern
 
 Spielstand
 ----------
-Der Spielstand wird laufend im Ordner "spielstand" gespeichert. Stürzt etwas ab, einfach neu starten,
-es geht an der gleichen Stelle weiter. Für ein neues Spiel: Moderation > Werkzeuge > "Neues Spiel".
-Die PIN steht in spielstand/pin.txt. Ordner löschen = neue PIN und alles zurückgesetzt.
+Im Replit-Arbeitsbereich liegt der Spielstand im Ordner "spielstand". Ein normaler Neustart der
+Anwendung lässt die Dateien dort bestehen; beim Start werden Spielstand und PIN daraus geladen.
+Das ist keine dauerhafte Speicherung für eine veröffentlichte Replit-App: Replit garantiert nicht,
+dass lokale Dateien eines veröffentlichten VM-Deployments Neustarts überstehen. Bei einer neuen
+Veröffentlichung wird das Dateisystem der veröffentlichten App zurückgesetzt. Vor Updates deshalb
+immer eine Sicherung herunterladen und außerhalb des Repls aufbewahren.
+
+Sicherung erstellen und wiederherstellen (Replit-Veröffentlichung)
+----------------------------------------------------------------
+Die Sicherung enthält Spielstand und Moderations-PIN. Sie ist vertraulich: außerhalb des Repls
+an einem sicheren Ort aufbewahren und nicht weitergeben.
+
+1. URL der veröffentlichten App und aktuelle Moderations-PIN bereithalten.
+2. Im Shell-Terminal ausführen und die PIN eingeben, wenn danach gefragt wird:
+
+   read -rsp "Moderations-PIN: " HOST_PIN; echo
+   curl --fail --silent --show-error -H "X-Host-PIN: $HOST_PIN" "APP-URL/api/backup" -o spielstand-backup.json
+   unset HOST_PIN
+
+   "APP-URL" durch die Adresse der veröffentlichten App ersetzen. Die heruntergeladene Datei
+   anschließend außerhalb des Repls sichern.
+3. Nach einem Update kann das Spiel leer starten und eine neue PIN haben. Die neue PIN steht in
+   der Startausgabe des Servers. Sicherung ins Repl hochladen und ausführen:
+
+   read -rsp "Neue Moderations-PIN: " HOST_PIN; echo
+   curl --fail --silent --show-error -X POST -H "X-Host-PIN: $HOST_PIN" -H "Content-Type: application/json" --data-binary @spielstand-backup.json "APP-URL/api/restore"
+   unset HOST_PIN
+
+   Auch hier "APP-URL" ersetzen. Nach erfolgreicher Wiederherstellung werden Spiel und PIN aus der
+   Sicherung geladen; Moderationsseite neu laden. Bei einer inkompatiblen Sicherung meldet der
+   Server einen Fehler und ändert den laufenden Spielstand nicht.
+
+Für ein neues Spiel: Moderation > Werkzeuge > "Neues Spiel". Löschen des Ordners "spielstand"
+setzt Spielstand und PIN zurück.
 
 Probleme
 --------
