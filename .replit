@@ -34,3 +34,11 @@ waitForPort = 5000
 
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[objectStorage]
+defaultBucketID = "replit-objstore-c87d2923-9a54-4a75-8c29-8a62ee4d9bc1"
+
+[userenv]
+
+[userenv.shared]
+GAME_NIGHT_BUCKET_ID = "replit-objstore-c87d2923-9a54-4a75-8c29-8a62ee4d9bc1"

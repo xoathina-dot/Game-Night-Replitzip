@@ -103,17 +103,20 @@ Fragen, Fotos, Songs ändern
 
 Spielstand
 ----------
-Im Replit-Arbeitsbereich liegt der Spielstand im Ordner "spielstand". Ein normaler Neustart der
-Anwendung lässt die Dateien dort bestehen; beim Start werden Spielstand und PIN daraus geladen.
-Das ist keine dauerhafte Speicherung für eine veröffentlichte Replit-App: Replit garantiert nicht,
-dass lokale Dateien eines veröffentlichten VM-Deployments Neustarts überstehen. Bei einer neuen
-Veröffentlichung wird das Dateisystem der veröffentlichten App zurückgesetzt. Vor Updates deshalb
-immer eine Sicherung herunterladen und außerhalb des Repls aufbewahren.
+Im Replit-Arbeitsbereich liegt der Spielstand im Ordner "spielstand". Veröffentlichte Läufe
+speichern PIN und Spielstand gemeinsam in Replit App Storage. Dadurch bleiben sie nach einem
+Prozessneustart und einer neuen Veröffentlichung erhalten. Beim ersten veröffentlichten Start
+werden vorhandene Dateien aus "spielstand/" übernommen, wenn in App Storage noch kein Spielstand
+liegt. Sobald ein Cloud-Spielstand existiert, wird er nie durch ältere Dateien aus einem neuen
+Build ersetzt. Kann App Storage nicht erreicht werden, startet der Server nicht mit einem leeren
+Spiel.
 
-Sicherung erstellen und wiederherstellen (Replit-Veröffentlichung)
-----------------------------------------------------------------
-Die Sicherung enthält Spielstand und Moderations-PIN. Sie ist vertraulich: außerhalb des Repls
-an einem sicheren Ort aufbewahren und nicht weitergeben.
+Für die erste Einrichtung in Replit unter **Tools → Replit Cloud → App Storage** einen Bucket
+erstellen und dessen ID in den Umgebungseinstellungen der veröffentlichten App als
+"GAME_NIGHT_BUCKET_ID" eintragen.
+
+Eine zusätzliche Sicherung ist weiterhin möglich. Sie enthält Spielstand und Moderations-PIN.
+Sie ist vertraulich: außerhalb des Repls an einem sicheren Ort aufbewahren und nicht weitergeben.
 
 1. URL der veröffentlichten App und aktuelle Moderations-PIN bereithalten.
 2. Im Shell-Terminal ausführen und die PIN eingeben, wenn danach gefragt wird:
@@ -124,19 +127,19 @@ an einem sicheren Ort aufbewahren und nicht weitergeben.
 
    "APP-URL" durch die Adresse der veröffentlichten App ersetzen. Die heruntergeladene Datei
    anschließend außerhalb des Repls sichern.
-3. Nach einem Update kann das Spiel leer starten und eine neue PIN haben. Die neue PIN steht in
-   der Startausgabe des Servers. Sicherung ins Repl hochladen und ausführen:
+3. Nur für eine manuelle Wiederherstellung: Sicherung ins Repl hochladen und ausführen:
 
-   read -rsp "Neue Moderations-PIN: " HOST_PIN; echo
+   read -rsp "Aktuelle Moderations-PIN: " HOST_PIN; echo
    curl --fail --silent --show-error -X POST -H "X-Host-PIN: $HOST_PIN" -H "Content-Type: application/json" --data-binary @spielstand-backup.json "APP-URL/api/restore"
    unset HOST_PIN
 
    Auch hier "APP-URL" ersetzen. Nach erfolgreicher Wiederherstellung werden Spiel und PIN aus der
    Sicherung geladen; Moderationsseite neu laden. Bei einer inkompatiblen Sicherung meldet der
-   Server einen Fehler und ändert den laufenden Spielstand nicht.
+   Server einen Fehler und ändert den laufenden Spielstand nicht. Updates benötigen diesen Schritt
+   nicht mehr.
 
-Für ein neues Spiel: Moderation > Werkzeuge > "Neues Spiel". Löschen des Ordners "spielstand"
-setzt Spielstand und PIN zurück.
+Für ein neues Spiel: Moderation > Werkzeuge > "Neues Spiel". Das Löschen des Ordners "spielstand"
+setzt nur den lokalen Spielstand im Arbeitsbereich zurück, nicht den veröffentlichten Spielstand.
 
 Probleme
 --------

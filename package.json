@@ -5,7 +5,12 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node scripts/smoke-test.js"
+    "test": "node scripts/persistence-test.js && node scripts/smoke-test.js"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@replit/object-storage": "^1.0.0"
+  }
 }

@@ -7,12 +7,11 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const qrcode = require('./lib/qrcode.js');
+const { createPersistence } = require('./lib/persistence.js');
 
 const ROOT = __dirname;
 const PUB = path.join(ROOT, 'public');
 const DATA = process.env.GAME_NIGHT_DATA_DIR || path.join(ROOT, 'spielstand');
-const STATE_FILE = path.join(DATA, 'spielstand.json');
-const PIN_FILE = path.join(DATA, 'pin.txt');
 const PORT = parseInt(process.env.PORT || '3000', 10);
 
 fs.mkdirSync(DATA, { recursive: true });
@@ -62,11 +61,7 @@ function learnBase(req) {
 
 // ---------- PIN ----------
 let PIN;
-try { PIN = fs.readFileSync(PIN_FILE, 'utf8').trim(); } catch (e) { /* neu */ }
-if (!/^\d{4}$/.test(PIN || '')) {
-  PIN = String(crypto.randomInt(1000, 10000));
-  fs.writeFileSync(PIN_FILE, PIN);
-}
+let persistence;
 
 // ---------- Spielzustand ----------
 const AVATARS = ['santa', 'reindeer', 'snowman', 'elf', 'ginger', 'melo', 'tree', 'gift', 'penguin', 'star'];
@@ -94,29 +89,32 @@ function freshState() {
   };
 }
 let S = freshState();
-try {
-  const saved = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
-  S = Object.assign(freshState(), saved);
-} catch (e) { /* kein Spielstand */ }
-if (S.r >= ROUNDS().length) { S.r = 0; S.phase = 'lobby'; }
+
+function validSavedState(state) {
+  return !!state && typeof state === 'object' && !Array.isArray(state) &&
+    Number.isInteger(state.r) && state.r >= 0 &&
+    Array.isArray(state.teams) &&
+    !!state.ledger && typeof state.ledger === 'object' && !Array.isArray(state.ledger);
+}
 
 let saveTimer = null;
+let saveQueue = Promise.resolve();
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try { writeAtomic(STATE_FILE, JSON.stringify(S)); }
-    catch (e) { console.error('Spielstand konnte nicht gespeichert werden:', e); }
+    saveTimer = null;
+    persistCurrent().catch(e => console.error('Spielstand konnte nicht gespeichert werden:', e));
   }, 300);
 }
-function writeAtomic(file, contents) {
-  const temp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temp, contents, { mode: 0o600 });
-  fs.renameSync(temp, file);
+function persistCurrent() {
+  const snapshot = { pin: PIN, state: S };
+  saveQueue = saveQueue.catch(() => {}).then(() => persistence.save(snapshot));
+  return saveQueue;
 }
-function flushSave() {
+async function flushSave() {
   clearTimeout(saveTimer);
   saveTimer = null;
-  writeAtomic(STATE_FILE, JSON.stringify(S));
+  await persistCurrent();
 }
 
 // ---------- Helfer ----------
@@ -746,7 +744,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && p === '/api/backup') {
       if (!backupPinOk(req)) return json(res, 403, { error: pinBlocked(req) ? 'Zu viele Versuche, bitte 10 Minuten warten.' : 'PIN falsch' });
-      flushSave();
+      await flushSave();
       const snapshot = { format: 'game-night-spielstand', version: 1, createdAt: new Date().toISOString(), pin: PIN, state: S };
       res.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
@@ -770,20 +768,9 @@ const server = http.createServer(async (req, res) => {
       try {
         clearTimeout(saveTimer);
         saveTimer = null;
+        await saveQueue;
         const restored = Object.assign(freshState(), state);
-        const currentState = JSON.stringify(S);
-        try {
-          writeAtomic(PIN_FILE, String(snapshot.pin));
-          writeAtomic(STATE_FILE, JSON.stringify(restored));
-        } catch (e) {
-          try {
-            writeAtomic(PIN_FILE, PIN);
-            writeAtomic(STATE_FILE, currentState);
-          } catch (rollbackError) {
-            console.error('Rollback nach fehlgeschlagener Wiederherstellung misslungen:', rollbackError);
-          }
-          throw e;
-        }
+        await persistence.save({ pin: String(snapshot.pin), state: restored });
         PIN = String(snapshot.pin);
         S = restored;
       } catch (e) {
@@ -933,7 +920,23 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+async function start() {
+  try {
+    persistence = await createPersistence({
+      dataDir: DATA,
+      initialState: freshState,
+      validateState: validSavedState
+    });
+    PIN = persistence.pin;
+    S = Object.assign(freshState(), persistence.state);
+    if (S.r >= ROUNDS().length) { S.r = 0; S.phase = 'lobby'; }
+  } catch (e) {
+    console.error('Dauerhafter Spielstand konnte nicht geladen werden:', e);
+    process.exit(1);
+    return;
+  }
+
+  server.listen(PORT, '0.0.0.0', () => {
   const q = qrcode(0, 'L'); q.addData(`${BASE}/host#pin=${PIN}`); q.make();
   const line = '─'.repeat(58);
   console.log(`\n${line}\n  GAME NIGHT läuft\n${line}`);
@@ -953,7 +956,27 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`${line}\n  Moderations-QR für dein Handy:\n`);
   console.log(q.createASCII(1, 2).split('\n').map(l => '    ' + l).join('\n'));
   console.log(`\n  Fenster offen lassen. Beenden mit Strg+C.\n${line}\n`);
-});
+  });
+}
+
+let shuttingDown = false;
+async function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  try {
+    if (persistence) await flushSave();
+  } catch (e) {
+    console.error('Spielstand konnte beim Beenden nicht gespeichert werden:', e);
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+
+start();
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') console.error(`\nPort ${PORT} ist belegt. Läuft Game Night schon in einem anderen Fenster?\n`);
   else console.error(e);

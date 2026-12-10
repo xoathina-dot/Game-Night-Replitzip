@@ -41,6 +41,28 @@ function getPage(port, pathname) {
   });
 }
 
+function postJson(port, pathname, value) {
+  return new Promise((resolve, reject) => {
+    const data = JSON.stringify(value);
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port,
+      path: pathname,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
+      timeout: 1500
+    }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => { body += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode, body }));
+    });
+    req.once('timeout', () => req.destroy(new Error('Request timed out')));
+    req.once('error', reject);
+    req.end(data);
+  });
+}
+
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function waitUntilReady(port, child, getOutput) {
@@ -70,21 +92,25 @@ async function stop(child) {
 async function main() {
   const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'game-night-smoke-'));
   const port = await freePort();
-  const child = spawn(process.execPath, ['server.js'], {
+  const env = {
+    ...process.env,
+    PORT: String(port),
+    GAME_NIGHT_DATA_DIR: dataDir,
+    PUBLIC_URL: '',
+    REPLIT_DEV_DOMAIN: '',
+    REPLIT_DOMAINS: ''
+  };
+  let child = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: {
-      ...process.env,
-      PORT: String(port),
-      GAME_NIGHT_DATA_DIR: dataDir,
-      PUBLIC_URL: '',
-      REPLIT_DEV_DOMAIN: '',
-      REPLIT_DOMAINS: ''
-    },
+    env,
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let output = '';
-  child.stdout.setEncoding('utf8').on('data', (chunk) => { output += chunk; });
-  child.stderr.setEncoding('utf8').on('data', (chunk) => { output += chunk; });
+  const captureOutput = (process) => {
+    process.stdout.setEncoding('utf8').on('data', (chunk) => { output += chunk; });
+    process.stderr.setEncoding('utf8').on('data', (chunk) => { output += chunk; });
+  };
+  captureOutput(child);
 
   try {
     await waitUntilReady(port, child, () => output);
@@ -94,7 +120,24 @@ async function main() {
       assert.match(response.type || '', /^text\/html\b/, `${name} page should be HTML`);
       console.log(`PASS ${name}: ${pathname}`);
     }
-    console.log('All Game Night page smoke tests passed.');
+
+    const initialInfo = await getPage(port, '/api/info');
+    const pin = JSON.parse(initialInfo.body).pin;
+    assert.match(pin, /^\d{4}$/);
+    const joined = await postJson(port, '/api/join', { name: 'Restart test team' });
+    assert.equal(joined.status, 200);
+    await stop(child);
+
+    child = spawn(process.execPath, ['server.js'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    captureOutput(child);
+    await waitUntilReady(port, child, () => output);
+    const restoredInfo = await getPage(port, '/api/info');
+    assert.equal(JSON.parse(restoredInfo.body).pin, pin, 'host PIN should survive a process restart');
+    const results = await getPage(port, '/api/results');
+    assert.ok(JSON.parse(results.body).teams.some((team) => team.name === 'Restart test team'),
+      'joined team should survive a process restart');
+    console.log('PASS local game state and PIN survive a process restart');
+    console.log('All Game Night persistence and page smoke tests passed.');
   } finally {
     await stop(child);
     await fs.rm(dataDir, { recursive: true, force: true });
