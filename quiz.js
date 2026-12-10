@@ -152,10 +152,11 @@ module.exports = {
     },
     // ------------------------------------------------------------
     {
-      type: 'clues', title: 'Who dis?',
+      type: 'clues', title: 'Who dis?', buzz: true, penalty: 1,
+      // buzz: true = Buzzer-Runde: wer zuerst buzzert und richtig liegt, bekommt die Punkte des aktuellen Hinweises
+      // penalty: 1 = falsch gebuzzert kostet 1 Punkt
       clueScale: [5, 4, 3, 2, 1], // Punkte, je nachdem bei welchem Hinweis getippt wurde
-      wrong: -1, // falsch getippt kostet 1 Punkt (0 = kein Abzug)
-      rules: 'Πέντε στοιχεία, από το δύσκολο στο εύκολο. Κάθε ομάδα έχει μία απάντηση. Όσο πιο νωρίς, τόσο περισσότεροι πόντοι! Λάθος απάντηση: −1 πόντος.',
+      rules: 'Πέντε στοιχεία, από το δύσκολο στο εύκολο. Όποιος ξέρει, πατάει τον buzzer! Πόντοι ανάλογα με το στοιχείο: 5, 4, 3, 2, 1. Λάθος απάντηση: −1 πόντος.',
       // Fotos in public/media/personen/ ablegen (01.jpg bis 12.jpg), sie erscheinen beim Auflösen.
       items: [
         { a: 'Λεονάρντο ντα Βίντσι', accept: ['Leonardo da Vinci', 'Da Vinci', 'Ντα Βίντσι', 'Leonardo'], img: 'personen/01.jpg', clues: [

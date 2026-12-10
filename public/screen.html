@@ -363,15 +363,16 @@ addEventListener('resize', fit); fit();
 // ---------- 8-Bit-Sound ----------
 let AC = null;
 function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } return AC; }
+const MASTER = 0.7; // Gesamtlautstärke der Effekte
 function tone(f, t0, dur, type = 'square', vol = .1, f2) {
-  const c = ac(); if (!c || c.state !== 'running') return;
+  const c = ac(); if (!c || c.state !== 'running') return; vol *= MASTER;
   const o = c.createOscillator(), g = c.createGain(); const t = c.currentTime + t0;
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur * .7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
 }
 function noise(t0, dur, vol = .12) {
-  const c = ac(); if (!c || c.state !== 'running') return;
+  const c = ac(); if (!c || c.state !== 'running') return; vol *= MASTER;
   const b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate); const d = b.getChannelData(0);
   let v = 0; for (let i = 0; i < d.length; i++) { if (i % 40 === 0) v = Math.random() * 2 - 1; d[i] = v; }
   const s = c.createBufferSource(); s.buffer = b; const g = c.createGain(); const t = c.currentTime + t0;
@@ -458,7 +459,7 @@ function typeIn(el, text) {
   el.textContent = ''; el.classList.add('caret'); let i = 0; const chars = [...text];
   typeTimer = setInterval(() => {
     i = Math.min(chars.length, i + 2); el.textContent = chars.slice(0, i).join('');
-    if (i % 4 === 0) sfx('blip');
+    if (i % 6 === 0) sfx('blip');
     if (i >= chars.length) { clearInterval(typeTimer); setTimeout(() => el.classList.remove('caret'), 900); }
   }, 30);
 }
@@ -556,7 +557,7 @@ function itemHtml(it) {
         const on = k < it.clues.length; const p = it.scale[k] !== undefined ? it.scale[k] : 1;
         rows.push(`<div class="${on ? 'win' : ''} c ${on ? '' : 'lock'}"><b>${k + 1}<small>${p} PTS</small></b><span ${on && k === it.clue && !R ? `class="tw" data-t="${esc(it.clues[k])}"` : ''}>${on ? (k === it.clue && !R ? '' : esc(it.clues[k])) : '? ? ?'}</span></div>`);
       }
-      return `<div class="clues ${R ? 'rev' : ''}"><div class="cl">${rows.join('')}</div><div class="myst">${R ? `${photo(it.img, it.imgOk, it.imgName, '')}${ansHtml(it.a, '', 34)}<div class="res-row" id="results">${resultsHtml()}</div>` : `<div class="qblock bounce">?</div><div class="who blink">ΠΟΙΟΣ ΕΙΝΑΙ;</div>`}</div></div>`;
+      return `<div class="clues ${R ? 'rev' : ''}"><div class="cl">${rows.join('')}</div><div class="myst">${R ? `${photo(it.img, it.imgOk, it.imgName, '')}${ansHtml(it.a, '', 34)}<div class="res-row" id="results">${resultsHtml()}</div>` : `<div class="qblock bounce">?</div><div class="who blink">${it.buzzMode ? 'BUZZER! ' + (it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1) + ' PTS' : 'ΠΟΙΟΣ ΕΙΝΑΙ;'}</div>`}</div></div>`;
     }
     case 'confidence': {
       const rows = it.qs.map((q, k) => `<div class="win row" style="animation-delay:${k * .12}s"><b>${k + 1}</b><div class="qq">${esc(q)}</div>${R ? `<div class="aa">${esc(it.as[k])}</div>` : ''}</div>`).join('');
@@ -661,8 +662,8 @@ function garland() {
 const shown = {};
 function renderFoot() {
   const f = $('foot'); const it = S.item; const inItem = S.phase === 'item' && it;
-  const aType = inItem && ['text', 'ab', 'tf', 'order', 'clues', 'confidence', 'mashup'].includes(it.type) && !S.revealed;
-  const bType = inItem && (it.type === 'buzz' || it.type === 'board');
+  const aType = inItem && !it.buzzMode && ['text', 'ab', 'tf', 'order', 'clues', 'confidence', 'mashup'].includes(it.type) && !S.revealed;
+  const bType = inItem && (it.type === 'buzz' || it.type === 'board' || it.buzzMode);
   const active = bType ? S.buzz.queue.filter(id => !S.buzz.out.includes(id)) : [];
   const sg = JSON.stringify([S.phase, S.r, S.teams.map(t => [t.id, t.name, t.color, t.avatar, t.joker]), S.answered, aType, bType, active, S.buzz.out, S.buzz.winner, S.cycleUsed]);
   if (sg !== lastFoot) {
@@ -686,11 +687,11 @@ function countUp(t, from, to) {
   p.style.left = ((r.left - sr.left) / k + 20) + 'px'; p.style.top = ((r.top - sr.top) / k - 52) + 'px';
   $('screen').appendChild(p); setTimeout(() => p.remove(), 1700);
   let v = from; const step = d > 0 ? 1 : -1;
-  const iv = setInterval(() => { v += step; shown[t.id] = v; const s = document.querySelector(`#tb-${t.id} .s`); if (s) s.textContent = pad4(v); sfx('count'); if (v === to) clearInterval(iv); }, Math.max(40, 500 / Math.abs(d || 1)));
+  const iv = setInterval(() => { v += step; shown[t.id] = v; const s = document.querySelector(`#tb-${t.id} .s`); if (s) s.textContent = pad4(v); if (Math.abs(v - from) % 2 === 0) sfx('count'); if (v === to) clearInterval(iv); }, Math.max(40, 500 / Math.abs(d || 1)));
 }
 function renderBuzz() {
   const b = $('buzzer'); const it = S.item;
-  if (!(S.phase === 'item' && it && (it.type === 'buzz' || it.type === 'board'))) { b.classList.add('hidden'); b.dataset.k = ''; return; }
+  if (!(S.phase === 'item' && it && (it.type === 'buzz' || it.type === 'board' || it.buzzMode))) { b.classList.add('hidden'); b.dataset.k = ''; return; }
   const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
   if (!active.length || S.buzz.winner || S.revealed) { b.classList.add('hidden'); b.dataset.k = ''; return; }
   const t = tm()[active[0]]; if (!t) return; const k = active.join(',');

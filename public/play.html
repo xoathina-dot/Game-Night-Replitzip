@@ -165,7 +165,7 @@ function resultBox() {
 function key() {
   const it = S.item || {};
   return [S.phase, S.r, S.i, S.revealed, it.clue, it.cat, it.value, S.mine ? JSON.stringify(S.mine) : '', S.myResult ? S.myResult.pts : '', S.me ? S.me.name : '',
-    (it.type === 'buzz' || it.type === 'board') ? JSON.stringify([S.buzz.open, S.buzz.queue, S.buzz.out, S.buzz.winner, S.cycleUsed]) : '',
+    (it.type === 'buzz' || it.type === 'board' || it.buzzMode) ? JSON.stringify([S.buzz.open, S.buzz.queue, S.buzz.out, S.buzz.winner, S.cycleUsed]) : '',
     S.phase === 'board' && S.board ? S.board.used.join(',') : '',
     JSON.stringify(((S.teams || []).find(t => S.me && t.id === S.me.id) || {}).joker), String(((S.teams || []).find(t => S.me && t.id === S.me.id) || {}).peek), S.awardStep, (S.phase === 'item' && !S.revealed) ? S.answered.join(',') : ''].join('|');
 }
@@ -222,6 +222,7 @@ function itemUI(it) {
       return head(it, q) + answerBox(mine, 'Στείλτε', true);
     }
     case 'clues': {
+      if (it.buzzMode) return buzzUI(it, R);
       const bar = `<div class="clueno" style="margin-top:10px">${Array.from({ length: it.total }, (_, k) => `<i class="${k <= it.clue ? 'on' : ''}"></i>`).join('')}</div>
         <div class="q" style="margin-top:10px;font-size:18px">Στοιχείο ${it.clue + 1}: ${esc(it.clues[it.clue] || '')}</div>
         <div class="muted" style="margin-top:6px;font-size:15px">Αν απαντήσετε τώρα: ${it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1} πόντοι</div>`;
@@ -267,20 +268,7 @@ function itemUI(it) {
         `<div style="padding:0 6px"><button class="btn" id="send">${mine ? 'Αλλαγή & αποστολή' : 'Στείλτε'}</button><div class="err" id="err" style="margin-top:8px"></div></div>` +
         (mine ? `<div class="sent">Στάλθηκε ✓ Μπορείτε να αλλάξετε μέχρι την αποκάλυψη.</div>` : '');
     }
-    case 'buzz': case 'board': {
-      const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
-      const out = S.buzz.out.includes(S.me.id); const pos = active.indexOf(S.me.id);
-      let stat = '', cls = '', dis = false;
-      if (S.buzz.winner === S.me.id) { stat = '✓ Σωστό!'; cls = 'first'; dis = true; }
-      else if (S.buzz.winner || R) { stat = S.buzz.winner ? 'Η ερώτηση κρίθηκε.' : ''; dis = true; }
-      else if (out) { stat = 'Λάθος, περιμένετε την επόμενη.'; dis = true; }
-      else if (pos === 0) { stat = 'Πρώτοι! Απαντήστε δυνατά!'; cls = 'first'; dis = true; }
-      else if (pos > 0) { stat = `Είστε ${pos + 1}οι στη σειρά`; dis = true; }
-      else if ((S.cycleUsed || []).includes(S.me.id)) { stat = 'Παίξατε ήδη σε αυτόν τον γύρο. Περιμένετε να παίξουν όλες οι ομάδες.'; dis = true; }
-      else if (!S.buzz.open) { stat = 'Ο buzzer είναι κλειστός'; dis = true; }
-      const sub = it.type === 'board' ? `<div class="q" style="margin-top:6px">${esc(it.cat)} · ${it.value} πόντ.</div><div class="q" style="margin-top:6px;font-size:18px;font-weight:700">${esc(it.q)}</div>` : `<div class="q" style="margin-top:6px">${esc(it.q)}</div>`;
-      return head(it, sub + (R && it.a ? `<div class="rt" style="margin-top:8px;color:var(--rust)">${esc(it.a)}</div>` : '')) + `<div class="buzzwrap"><button class="buzzer ${cls}" id="bz" ${dis ? 'disabled' : ''}>BUZZ!</button><div class="bstat">${esc(stat)}</div></div>`;
-    }
+    case 'buzz': case 'board': return buzzUI(it, R);
   }
   return waiting('…');
 }
@@ -288,6 +276,20 @@ function answerBox(mine, label, canChange) {
   return `<div class="card"><input type="text" id="ans" maxlength="80" placeholder="Η απάντησή σας…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" value="${esc(draft)}">
     <div style="height:12px"></div><button class="btn" id="send">${label}</button><div class="err" id="err" style="color:var(--rust);margin-top:6px"></div></div>` +
     (mine ? `<div class="sent">Στάλθηκε: <b>${esc(mine.v)}</b>${canChange ? '<br><span style="font-size:15px">Μπορείτε να την αλλάξετε μέχρι την αποκάλυψη.</span>' : ''}</div>` : '');
+}
+function buzzUI(it, R) {
+  const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
+  const out = S.buzz.out.includes(S.me.id); const pos = active.indexOf(S.me.id);
+  let stat = '', cls = '', dis = false;
+  if (S.buzz.winner === S.me.id) { stat = '✓ Σωστό!'; cls = 'first'; dis = true; }
+  else if (S.buzz.winner || R) { stat = S.buzz.winner ? 'Η ερώτηση κρίθηκε.' : ''; dis = true; }
+  else if (out) { stat = 'Λάθος, περιμένετε την επόμενη.'; dis = true; }
+  else if (pos === 0) { stat = 'Πρώτοι! Απαντήστε δυνατά!'; cls = 'first'; dis = true; }
+  else if (pos > 0) { stat = `Είστε ${pos + 1}οι στη σειρά`; dis = true; }
+  else if ((S.cycleUsed || []).includes(S.me.id)) { stat = 'Παίξατε ήδη σε αυτόν τον γύρο. Περιμένετε να παίξουν όλες οι ομάδες.'; dis = true; }
+  else if (!S.buzz.open) { stat = 'Ο buzzer είναι κλειστός'; dis = true; }
+  const sub = it.buzzMode ? `<div class="clueno" style="margin-top:10px">${Array.from({ length: it.total }, (_, k) => `<i class="${k <= it.clue ? 'on' : ''}"></i>`).join('')}</div><div class="q" style="margin-top:10px;font-size:18px">Στοιχείο ${it.clue + 1}: ${esc(it.clues[it.clue] || '')}</div><div class="muted" style="margin-top:6px;font-size:15px">Σωστό τώρα: +${it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1} · Λάθος: −1</div>` : it.type === 'board' ? `<div class="q" style="margin-top:6px">${esc(it.cat)} · ${it.value} πόντ.</div><div class="q" style="margin-top:6px;font-size:18px;font-weight:700">${esc(it.q)}</div>` : `<div class="q" style="margin-top:6px">${esc(it.q)}</div>`;
+  return head(it, sub + (R && it.a ? `<div class="rt" style="margin-top:8px;color:var(--rust)">${esc(it.a)}</div>` : '') + (R && S.myResult && S.myResult.pts !== null ? resultBox() : '')) + `<div class="buzzwrap"><button class="buzzer ${cls}" id="bz" ${dis ? 'disabled' : ''}>BUZZ!</button><div class="bstat">${esc(stat)}</div></div>`;
 }
 function jokerCard(meT) {
   if (meT.joker !== null && meT.joker !== undefined) {
@@ -307,7 +309,7 @@ function bindJoker() {
 function alertBox(t) { const d = document.createElement('div'); d.id = 'conn'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
 const PEEKABLE = ['text', 'clues', 'ab', 'tf', 'order', 'confidence', 'mashup'];
 function peekCard(it, meT) {
-  if (!PEEKABLE.includes(it.type)) return '';
+  if (!PEEKABLE.includes(it.type) || it.buzzMode) return '';
   if (peekRes) return `<div class="card pk"><div class="label">Η ΟΜΑΔΑ ${esc(caps(peekRes.target))} ΑΠΑΝΤΗΣΕ:</div><div style="white-space:pre-line;margin-top:8px;color:var(--gr)">${esc(peekRes.shown)}</div></div>`;
   if (meT.peek || S.revealed) return '';
   const others = S.teams.filter(t => t.id !== S.me.id && S.answered.includes(t.id));

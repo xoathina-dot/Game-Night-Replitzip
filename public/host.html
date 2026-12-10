@@ -184,11 +184,11 @@ function itemCard(it) {
 function controls(it) {
   let h = '';
   if (it.type === 'clues') h += `<section><h3>Hinweise · ${it.clue + 1}/${it.total} sichtbar</h3><div class="row"><button data-clue="-1" ${it.clue <= 0 ? 'disabled' : ''}>◀ Zurück</button><button class="pri" data-clue="1" ${it.clue >= it.total - 1 || S.revealed ? 'disabled' : ''}>Nächster Hinweis ▶</button></div></section>`;
-  if (it.type === 'buzz' || it.type === 'board') {
+  if (it.type === 'buzz' || it.type === 'board' || it.buzzMode) {
     const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
     const q = S.buzz.queue.map(id => { const t = tm()[id]; if (!t) return ''; const out = S.buzz.out.includes(id); return `<div class="${out ? 'out' : (active[0] === id && !S.buzz.winner ? 'first' : '')}"><span class="sw" style="width:12px;height:22px;border-radius:4px;background:${t.color}"></span>${esc(t.name)}${S.buzz.winner === id ? ' ✓' : ''}</div>`; }).join('');
     h += `<section><h3>Buzzer · ${S.buzz.winner ? 'entschieden' : S.buzz.open ? 'offen' : 'gesperrt'}</h3><div class="card"><div class="queue">${q || '<div class="muted" style="background:none;font-size:15px;font-weight:700">Noch hat niemand gebuzzert.</div>'}</div>
-      <div class="bigbtns"><button class="ok" data-a="buzzRight" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✓ Richtig</button><button class="no" data-a="buzzWrong" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✗ Falsch</button></div>
+      <div class="bigbtns"><button class="ok" data-a="buzzRight" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✓ Richtig${it.buzzMode ? ' (+' + (it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1) + ')' : ''}</button><button class="no" data-a="buzzWrong" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✗ Falsch${it.buzzMode ? ' (−1)' : ''}</button></div>
       <div class="row" style="margin-top:10px"><button data-a="buzzReset">Buzzer zurücksetzen</button><button data-a="buzzLock">${S.buzz.open ? 'Sperren' : 'Öffnen'}</button></div>
       ${S.cycleUsed && (S.cycleUsed.length || (S.round && S.round.type === 'buzz')) && S.cycleUsed !== undefined && it.type === 'buzz' && S.cycleUsed.length ? `<div class="muted" style="margin-top:12px">Schon dran in diesem Durchgang: ${S.cycleUsed.map(id => tm()[id] ? esc(tm()[id].name) : '').filter(Boolean).join(', ')}. Wenn alle dran waren, geht es automatisch von vorne los.</div><div class="row" style="margin-top:8px"><button data-a="cycleReset">Durchgang neu starten</button></div>` : ''}
       ${it.hasAudio ? `<div class="row" style="margin-top:10px"><button class="pri" data-audio="play">▶ Abspielen</button><button data-audio="stop">⏹ Stopp</button></div>` : ''}</div></section>`;

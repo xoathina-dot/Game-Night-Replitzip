@@ -174,7 +174,7 @@ function computeAwards() {
       const a = byTeam[t.id]; const m = (S.marks[key] || {})[t.id];
       if (a && m === true && a.clue <= 1) n++;
     }
-    return n;
+    return n + ((S.stats.early || {})[t.id] || 0);
   }));
   add('ear', 'Χρυσό αυτί', 'Musikalischste', ['πόντος στους μουσικούς γύρους', 'πόντοι στους μουσικούς γύρους'], best(t => roundPoints(t.id, r => R[r] && (R[r].type === 'mashup' || (R[r].type === 'buzz' && R[r].items.some(x => x.audio))))));
   add('wise', 'Εγκυκλοπαίδεια', 'Wissensriesen', ['πόντος στον Κουιζερόλα', 'πόντοι στον Κουιζερόλα'], best(t => roundPoints(t.id, r => R[r] && R[r].type === 'confidence')));
@@ -318,11 +318,12 @@ function scoreItem() {
 function orderCorrectCount(a) { return Array.isArray(a) ? a.reduce((s, v, k) => s + (v === k ? 1 : 0), 0) : 0; }
 
 // ---------- Ablauf ----------
+const isBuzz = (rd) => !!rd && (rd.type === 'buzz' || rd.type === 'board' || (rd.type === 'clues' && !!rd.buzz));
 function resetItemRuntime() {
   S.revealed = false; S.clue = 0; S.timer = null; S.audio = null;
   S.buzz = { open: false, queue: [], out: [], winner: null, wrong: null };
   const rd = round();
-  if (rd && (rd.type === 'buzz' || rd.type === 'board') && S.phase === 'item') S.buzz.open = true;
+  if (isBuzz(rd) && S.phase === 'item') S.buzz.open = true;
 }
 function enter(phase, r, i) {
   S.phase = phase; if (r !== undefined) S.r = r; if (i !== undefined) S.i = i;
@@ -337,7 +338,7 @@ function enter(phase, r, i) {
     const key = itemKey();
     if (S.answers[key] || S.marks[key]) { // Frage wurde schon gespielt: Zustand behalten
       const rd = round();
-      if (rd.type !== 'buzz' && rd.type !== 'board' && S.answers[key] && Object.keys(S.answers[key]).length && S.marksRevealed && S.marksRevealed[key]) S.revealed = true;
+      if (!isBuzz(rd) && S.answers[key] && Object.keys(S.answers[key]).length && S.marksRevealed && S.marksRevealed[key]) S.revealed = true;
     }
     fx('whoosh');
   }
@@ -404,8 +405,9 @@ function hostAction(b) {
     case 'reveal': {
       S.revealed = true; S.timer = null; S.marksRevealed = S.marksRevealed || {}; S.marksRevealed[key] = true;
       if (rd && rd.type === 'clues') { const it = curItem(); S.clue = it.clues.length - 1; }
-      scoreItem(); fx('reveal');
-      if (rd && (rd.type === 'buzz' || rd.type === 'board')) S.buzz.open = false;
+      if (!isBuzz(rd)) scoreItem();
+      fx('reveal');
+      if (isBuzz(rd)) S.buzz.open = false;
       break;
     }
     case 'hide': S.revealed = false; break;
@@ -440,7 +442,12 @@ function hostAction(b) {
     case 'buzzRight': {
       const cur = S.buzz.queue.find(id => !S.buzz.out.includes(id));
       if (!cur) break;
-      const pts = rd.type === 'board' ? (rd.values[S.cell ? S.cell.v : 0]) : (rd.points || 1);
+      let pts = rd.type === 'board' ? (rd.values[S.cell ? S.cell.v : 0]) : (rd.points || 1);
+      if (rd.type === 'clues') {
+        const scale = rd.clueScale || [5, 4, 3, 2, 1]; pts = scale[S.clue] !== undefined ? scale[S.clue] : 1;
+        if (S.clue <= 1) { S.stats.early = S.stats.early || {}; S.stats.early[cur] = (S.stats.early[cur] || 0) + 1; }
+        const it = curItem(); if (it && it.clues) S.clue = it.clues.length - 1;
+      }
       setPts(cur, key, pts);
       if (rd.buzzCycle && !S.cycle.used.includes(cur)) S.cycle.used.push(cur);
       S.buzz.winner = cur; S.buzz.open = false; S.revealed = true; S.timer = null; fx('right');
@@ -521,7 +528,7 @@ function itemView(forHost) {
       break;
     }
     case 'clues':
-      v.total = it.clues.length; v.clue = S.clue;
+      v.total = it.clues.length; v.clue = S.clue; v.buzzMode = !!rd.buzz;
       v.clues = it.clues.slice(0, (forHost ? it.clues.length : S.clue + 1));
       v.scale = rd.clueScale || [5, 4, 3, 2, 1];
       if (R) { v.a = it.a; v.img = it.img ? '/media/' + it.img : null; v.imgOk = mediaOk(it.img); v.imgName = it.img || null; }
@@ -653,8 +660,8 @@ setInterval(() => {
     const auth = { team: t.id, token: t.token };
     if (S.phase === 'intro' && (t.joker === undefined || t.joker === null) && Math.random() < .03) { botPost('/api/joker', auth); continue; }
     if (S.phase !== 'item' || !rd || !it || S.revealed) continue;
-    if (rd.type === 'buzz' || rd.type === 'board') {
-      if (S.buzz.open && !S.buzz.queue.includes(t.id) && !S.buzz.out.includes(t.id) && !(rd.buzzCycle && S.cycle.used.includes(t.id)) && Math.random() < .08) botPost('/api/buzz', auth);
+    if (isBuzz(rd)) {
+      if (S.buzz.open && !S.buzz.queue.includes(t.id) && !S.buzz.out.includes(t.id) && !(rd.buzzCycle && S.cycle.used.includes(t.id)) && Math.random() < (rd.type === 'clues' ? .015 + .025 * S.clue : .08)) botPost('/api/buzz', auth);
       continue;
     }
     if ((S.answers[key] || {})[t.id]) continue;
@@ -837,7 +844,7 @@ const server = http.createServer(async (req, res) => {
       // Spicken
       const PEEK = ['text', 'clues', 'ab', 'tf', 'order', 'confidence', 'mashup'];
       if (t.peek) return json(res, 409, { error: 'used' });
-      if (S.phase !== 'item' || !rd || !PEEK.includes(rd.type) || S.revealed) return json(res, 409, { error: 'Τώρα δεν γίνεται.' });
+      if (S.phase !== 'item' || !rd || !PEEK.includes(rd.type) || isBuzz(rd) || S.revealed) return json(res, 409, { error: 'Τώρα δεν γίνεται.' });
       const target = teamById(b.target); const key = itemKey();
       const a = target && (S.answers[key] || {})[target.id];
       if (!target || target.id === t.id || !a) return json(res, 409, { error: 'Αυτή η ομάδα δεν έχει απαντήσει ακόμα.' });
@@ -867,7 +874,7 @@ const server = http.createServer(async (req, res) => {
       const rd = round(); const key = itemKey();
       if (S.phase !== 'item' || !rd) return json(res, 409, { error: 'Gerade keine Frage offen.' });
       if (p === '/api/buzz') {
-        if (rd.type !== 'buzz' && rd.type !== 'board') return json(res, 409, { error: 'kein Buzzer' });
+        if (!isBuzz(rd)) return json(res, 409, { error: 'kein Buzzer' });
         if (!S.buzz.open) return json(res, 409, { error: 'Buzzer gesperrt' });
         if (rd.buzzCycle && S.cycle.r === S.r && S.cycle.used.includes(t.id)) return json(res, 409, { error: 'used' });
         if (S.buzz.queue.includes(t.id) || S.buzz.out.includes(t.id)) return json(res, 200, { ok: true, pos: S.buzz.queue.indexOf(t.id) });
@@ -902,7 +909,7 @@ const server = http.createServer(async (req, res) => {
         if (!val.songs.some(x => x.t || x.i)) return json(res, 400, { error: 'leer' });
       }
       if (rd.type === 'clues' && prevA) return json(res, 409, { error: 'Ihr habt schon getippt.' });
-      if (rd.type === 'buzz' || rd.type === 'board') return json(res, 409, {});
+      if (isBuzz(rd)) return json(res, 409, {});
       S.answers[key][t.id] = { v: val, clue: S.clue, t: Date.now() };
       if (!prevA) fx('tick');
       broadcast();
