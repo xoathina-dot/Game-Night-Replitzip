@@ -71,6 +71,22 @@ Die Runden
                       für Titel und Interpret. Reihenfolge der Songs ist egal.
 9 Σοβαρά τώρα;        Wahr/Falsch am Handy, automatisch, 2 Punkte.
 
+Überraschungsfinale (geheim!)
+-----------------------------
+Das Finale steht in quiz.js unter "finale" und taucht vorher nirgends auf: nicht in der Rundenliste,
+nicht auf den Handys, nicht auf dem Fernseher. Ablauf:
+1. Nach dem Siegertreppchen in der Moderation "Finale-Überraschung starten" tippen (zweimal, zur Sicherheit).
+2. Auf dem Fernseher erscheint eine Scheibe, sie bekommt Risse und zerspringt mit Klirren.
+   Dahinter: "ΤΟ ΜΕΓΑΛΟ ΦΙΝΑΛΕ" und der Name des Siegerteams, das jetzt aufgeteilt wird.
+3. Alle Handys springen zur Anmeldung. Die Mitglieder des Siegerteams melden sich einzeln an
+   (eigenes Handy, eigener Name, eigene Figur). Ohne Joker und ohne Spicken.
+4. Schätzfragen (kind: 'estimate'): Zahl eingeben, wer am nächsten dran ist, bekommt 2 Punkte
+   (bei Gleichstand alle Nächsten). Wissensfragen: wie Runde 1, du hakst ✓/✗ ab, 1 Punkt.
+5. Nach der letzten Frage "Sieger-Reveal": Trommelwirbel, dann Krone, Name und Feuerwerk.
+   Die Urkunden-Seite hat danach zusätzlich eine Champion-Urkunde.
+Der Spielstand des Hauptspiels bleibt gespeichert. "Finale abbrechen" (Werkzeuge) oder ein Sprung zur
+Lobby/Runde/Siegerehrung holt ihn zurück, die Finale-Punkte verfallen dann.
+
 Extras
 ------
 Team-Figuren   Beim Beitreten wählt jedes Team eine von 10 Pixel-Figuren. Jede Figur gibt es nur einmal
@@ -85,6 +101,8 @@ Auszeichnungen Nach der letzten Runde kommen die Auszeichnungen (Schnellster Buz
 Urkunden       Auf der Startseite (Laptop) oder in der Moderation "Urkunden öffnen": eine Urkunde pro Team
                mit Figur, Platz, Punkten und Auszeichnungen. Drucken oder als PDF speichern (Querformat,
                "Hintergrundgrafiken" einschalten).
+
+Eingabefelder am Handy: Die Tastatur-Vorschläge und Autokorrektur des Handys sind eingeschaltet, das spart Tipperei.
 
 Unter "Werkzeuge" kannst du jederzeit Punkte von Hand ändern, Teams umbenennen/entfernen, Joker/Spicken zurücksetzen und zu Runden springen.
 

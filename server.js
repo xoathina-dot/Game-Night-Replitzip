@@ -23,7 +23,8 @@ function loadQuiz() {
   return require('./quiz.js');
 }
 let QUIZ = loadQuiz();
-const ROUNDS = () => QUIZ.rounds;
+// Das Finale wird erst angehängt, wenn die Moderation es startet (Überraschung!)
+const ROUNDS = () => (S && S.finaleOn && QUIZ.finale) ? QUIZ.rounds.concat([Object.assign({ type: 'finale', title: 'ΤΟ ΜΕΓΑΛΟ ΦΙΝΑΛΕ' }, QUIZ.finale, { type: 'finale' })]) : QUIZ.rounds;
 
 // ---------- Netzwerk ----------
 function lanIP() {
@@ -124,7 +125,12 @@ async function flushSave() {
 }
 
 // ---------- Helfer ----------
-const round = () => ROUNDS()[S.r];
+const round = () => {
+  const rd = ROUNDS()[S.r];
+  if (!rd || rd.type !== 'finale') return rd;
+  const it = (rd.items || [])[S.i] || {}; const kind = it.kind === 'estimate' ? 'estimate' : 'text';
+  return Object.assign({}, rd, { type: kind, isFinale: true, points: kind === 'estimate' ? (rd.estimatePoints || 2) : (rd.points || 1) });
+};
 function itemKey() {
   const rd = round();
   if (!rd) return 'x';
@@ -158,6 +164,7 @@ function roundPoints(id, pred) {
 }
 // ---------- Auszeichnungen ----------
 function computeAwards() {
+  if (S.finaleOn && S.main) return S.main.awards;
   const R = ROUNDS(); const out = [];
   const best = (fn, min = 1) => {
     const vals = S.teams.map(t => ({ id: t.id, v: fn(t) }));
@@ -267,8 +274,14 @@ function suggestion(rd, it, a) {
     case 'ab': return a.v === it.correct;
     case 'tf': return a.v === (it.a ? 'T' : 'F');
     case 'order': return orderCorrectCount(a.v);
+    case 'estimate': { const best = bestDiff(it); return best !== null && Math.abs(a.v - Number(it.a)) === best; }
   }
   return null;
+}
+function bestDiff(it) {
+  const ans = S.answers[itemKey()] || {}; let best = null;
+  for (const t of S.teams) { const a = ans[t.id]; if (a && Number.isFinite(a.v)) { const d = Math.abs(a.v - Number(it.a)); if (best === null || d < best) best = d; } }
+  return best;
 }
 function orderPoints(rd, n, cnt) {
   if (rd.scoring === 'all') return cnt === n ? (rd.points || 3) : 0;
@@ -283,6 +296,12 @@ function scoreItem() {
   const pts = rd.points || 1;
   for (const t of S.teams) {
     const a = ans[t.id]; const m = marks[t.id];
+    if (rd.type === 'estimate') {
+      if (!a && m === undefined) { setPts(t.id, key, null); continue; }
+      const best = bestDiff(it);
+      const ok = m !== undefined ? m : (a && best !== null && Math.abs(a.v - Number(it.a)) === best);
+      setPts(t.id, key, ok ? pts : 0); continue;
+    }
     if (rd.type === 'text' || rd.type === 'clues') {
       // Getippte Antworten wertet nur die Moderation (✓). Ohne Haken: 0 Punkte.
       if (!a && m === undefined) { setPts(t.id, key, null); continue; }
@@ -344,6 +363,7 @@ function enter(phase, r, i) {
   }
   if (phase === 'intro') fx('jingle');
   if (phase === 'scores' || phase === 'final' || phase === 'awards') fx('fanfare');
+  if (phase === 'champion') fx('drumroll');
   if (phase === 'lobby') S.cell = null;
 }
 function next() {
@@ -354,11 +374,13 @@ function next() {
     case 'item':
       if (rd.type === 'board') { if (S.cell) S.used[`${S.r}:${S.cell.c}-${S.cell.v}`] = true; return enter('board'); }
       if (S.i < rd.items.length - 1) return enter('item', S.r, S.i + 1);
+      if (rd.isFinale) return enter('champion');
       return enter('scores');
     case 'board': return enter('scores');
     case 'scores': if (S.r < n - 1) return enter('intro', S.r + 1, 0); S.awardStep = 0; return enter('awards');
     case 'awards': { const nA = computeAwards().length; if (S.awardStep < nA) { S.awardStep++; fx('reveal'); return; } return enter('final'); }
     case 'final': return;
+    case 'champion': return;
   }
 }
 function prev() {
@@ -374,12 +396,20 @@ function prev() {
     case 'scores': return rd.type === 'board' ? enter('board') : enter('item', S.r, rd.items.length - 1);
     case 'awards': if (S.awardStep > 0) { S.awardStep--; return; } S.r = n - 1; return enter('scores');
     case 'final': S.awardStep = computeAwards().length; return enter('awards');
+    case 'champion': return enter('item', S.r, rd.items.length - 1);
   }
 }
 
 // ---------- Aktionen ----------
+function restoreMain() {
+  if (!S.finaleOn || !S.main) return;
+  S.teams = S.main.teams; S.ledger = S.main.ledger; S.stats = S.main.stats; S.r = S.main.r;
+  S.finaleOn = false; S.main = null; S.finaleFor = null;
+}
 function hostAction(b) {
   const rd = round(); const key = itemKey();
+  // Wer während des Finales zurück ins Hauptspiel springt, bekommt den alten Spielstand zurück
+  if (S.finaleOn && (['lobby', 'final', 'awards'].includes(b.action) || (b.action === 'jump' && (b.r | 0) < QUIZ.rounds.length))) restoreMain();
   switch (b.action) {
     case 'next': next(); break;
     case 'prev': prev(); break;
@@ -502,9 +532,24 @@ function hostAction(b) {
       }
       fx('join'); break;
     }
+    case 'finaleStart': {
+      if (!QUIZ.finale || S.finaleOn) break;
+      const tv = teamsView(); const max = Math.max(...tv.map(t => t.score));
+      S.main = { teams: JSON.parse(JSON.stringify(S.teams)), view: tv, awards: computeAwards(), ledger: S.ledger, stats: S.stats, r: S.r };
+      S.finaleFor = tv.filter(t => t.score === max).map(t => t.name);
+      S.finaleOn = true; S.teams = []; S.ledger = {}; S.stats = { first: {}, wrongBuzz: {} };
+      const fp = QUIZ.rounds.length + ':'; // Reste eines früheren Finales löschen
+      for (const o of [S.answers, S.marks, S.marksRevealed || {}]) for (const k of Object.keys(o)) if (k.startsWith(fp)) delete o[k];
+      S.r = QUIZ.rounds.length; S.i = 0; enter('intro'); fx('shatter');
+      break;
+    }
+    case 'finaleAbort': {
+      if (!S.finaleOn || !S.main) break;
+      restoreMain(); enter('final'); break;
+    }
     case 'botsRemove': { const ids = S.teams.filter(t => t.bot).map(t => t.id); S.teams = S.teams.filter(t => !t.bot); ids.forEach(id => delete S.ledger[id]); break; }
     case 'newgame': {
-      const keepTeams = !!b.keepTeams; const teams = S.teams;
+      const keepTeams = !!b.keepTeams; const teams = (S.finaleOn && S.main) ? S.main.teams : S.teams;
       S = freshState(); if (keepTeams) S.teams = teams; break;
     }
     default: return false;
@@ -540,6 +585,10 @@ function itemView(forHost) {
       v.clues = it.clues.slice(0, (forHost ? it.clues.length : S.clue + 1));
       v.scale = rd.clueScale || [5, 4, 3, 2, 1];
       if (R) { v.a = it.a; v.img = it.img ? '/media/' + it.img : null; v.imgOk = mediaOk(it.img); v.imgName = it.img || null; }
+      break;
+    case 'estimate':
+      v.q = it.q || ''; v.unit = it.unit || '';
+      if (R) { v.a = Number(it.a); v.info = it.info || null; }
       break;
     case 'confidence':
       v.cat = it.name; v.qs = it.items.map(x => x.q); v.values = rd.values || [1, 2, 3, 4];
@@ -580,12 +629,13 @@ function baseView() {
     seq: S.seq, now: Date.now(),
     title: QUIZ.title, subtitle: QUIZ.subtitle, joinUrl: BASE + '/play',
     phase: S.phase, r: S.r, i: S.i, nRounds: ROUNDS().length,
-    round: rd ? { title: rd.title, type: rd.type, rules: rd.rules || '', n: rd.items ? rd.items.length : (rd.categories ? rd.categories.length * rd.values.length : 0) } : null,
+    round: rd ? { finale: !!rd.isFinale, title: rd.title, type: rd.type, rules: rd.rules || '', n: rd.items ? rd.items.length : (rd.categories ? rd.categories.length * rd.values.length : 0) } : null,
     revealed: S.revealed, teams: teamsView(), answered: Object.keys(ans),
     buzz: { open: S.buzz.open, queue: S.buzz.queue, out: S.buzz.out, winner: S.buzz.winner, wrong: S.buzz.wrong },
     timer: S.timer, overlay: S.overlay, audio: S.audio, fx: S.fx,
     cycleUsed: (rd && rd.buzzCycle && S.cycle.r === S.r) ? S.cycle.used : [],
     lastJoker: S.lastJoker, lastPeek: S.lastPeek,
+    finale: S.finaleOn ? { for: S.finaleFor || [] } : null, hasFinale: !!QUIZ.finale,
     awards: (S.phase === 'awards' || S.phase === 'final') ? computeAwards() : null, awardStep: S.awardStep,
     item: S.phase === 'item' ? itemView(false) : null,
     board: (S.phase === 'board' || (S.phase === 'item' && rd && rd.type === 'board')) ? boardView() : null
@@ -676,6 +726,7 @@ setInterval(() => {
     const good = Math.random() < .6; let v;
     switch (rd.type) {
       case 'text': if (Math.random() > .15) continue; v = good ? it.a : rnd(WRONG); break;
+      case 'estimate': if (Math.random() > .15) continue; v = String(Math.round(Number(it.a) * (0.6 + Math.random() * 0.8))); break;
       case 'clues': if (Math.random() > .1) continue; v = good ? it.a : rnd(WRONG); break;
       case 'ab': if (Math.random() > .2) continue; v = good ? it.correct : (it.correct === 'A' ? 'B' : 'A'); break;
       case 'tf': if (Math.random() > .2) continue; v = (good === !!it.a) ? 'T' : 'F'; break;
@@ -843,6 +894,7 @@ const server = http.createServer(async (req, res) => {
       if (!t) return json(res, 401, { error: 'team' });
       const rd = round();
       if (p === '/api/joker') {
+        if (rd && rd.isFinale) return json(res, 409, { error: 'Στο φινάλε δεν υπάρχει Τζόκερ.' });
         if (t.joker !== undefined && t.joker !== null) return json(res, 409, { error: 'used' });
         const ok = rd && (S.phase === 'intro' || (S.phase === 'item' && S.i === 0 && !S.revealed));
         if (!ok) return json(res, 409, { error: 'Τον Τζόκερ τον παίζετε στην αρχή ενός γύρου.' });
@@ -852,7 +904,7 @@ const server = http.createServer(async (req, res) => {
       // Spicken
       const PEEK = ['text', 'clues', 'ab', 'tf', 'order', 'confidence', 'mashup'];
       if (t.peek) return json(res, 409, { error: 'used' });
-      if (S.phase !== 'item' || !rd || !PEEK.includes(rd.type) || isBuzz(rd) || S.revealed) return json(res, 409, { error: 'Τώρα δεν γίνεται.' });
+      if (S.phase !== 'item' || !rd || !PEEK.includes(rd.type) || isBuzz(rd) || rd.isFinale || S.revealed) return json(res, 409, { error: 'Τώρα δεν γίνεται.' });
       const target = teamById(b.target); const key = itemKey();
       const a = target && (S.answers[key] || {})[target.id];
       if (!target || target.id === t.id || !a) return json(res, 409, { error: 'Αυτή η ομάδα δεν έχει απαντήσει ακόμα.' });
@@ -869,11 +921,14 @@ const server = http.createServer(async (req, res) => {
       broadcast(); return json(res, 200, { ok: true, target: target.name, shown });
     }
     if (req.method === 'GET' && p === '/api/results') {
-      const ts = [...S.teams].map(t => ({ id: t.id, name: t.name, color: t.color, avatar: t.avatar || null, score: scoreOf(t.id) })).sort((a, b) => b.score - a.score);
+      const base = (S.finaleOn && S.main) ? S.main.view : S.teams.map(t => ({ id: t.id, name: t.name, color: t.color, avatar: t.avatar || null, score: scoreOf(t.id) }));
+      const ts = base.map(t => ({ id: t.id, name: t.name, color: t.color, avatar: t.avatar || null, score: t.score })).sort((a, b) => b.score - a.score);
+      let champions = null;
+      if (S.finaleOn && S.phase === 'champion') { const fv = teamsView(); const mx = Math.max(...fv.map(t => t.score)); champions = fv.filter(t => t.score === mx).map(t => ({ name: t.name, avatar: t.avatar, color: t.color, score: t.score })); }
       let place = 0, last = null; ts.forEach((t, k) => { if (t.score !== last) { place = k + 1; last = t.score; } t.place = place; });
       const aw = computeAwards();
       ts.forEach(t => t.awards = aw.filter(a => a.teams.includes(t.id)).map(a => ({ title: a.title, de: a.de })));
-      return json(res, 200, { title: QUIZ.title, subtitle: QUIZ.subtitle, teams: ts, date: new Date().toISOString() });
+      return json(res, 200, { title: QUIZ.title, subtitle: QUIZ.subtitle, teams: ts, champions, date: new Date().toISOString() });
     }
     if (req.method === 'POST' && (p === '/api/answer' || p === '/api/buzz')) {
       const b = await body(req);
@@ -904,6 +959,11 @@ const server = http.createServer(async (req, res) => {
       const prevA = S.answers[key][t.id];
       let val = b.value;
       if (rd.type === 'text' || rd.type === 'clues') { val = String(val || '').trim().slice(0, 80); if (!val) return json(res, 400, { error: 'leer' }); }
+      if (rd.type === 'estimate') {
+        let t2 = String(val || '').replace(/\s/g, '');
+        if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t2)) t2 = t2.replace(/\./g, '').replace(',', '.'); else t2 = t2.replace(',', '.');
+        val = parseFloat(t2); if (!Number.isFinite(val)) return json(res, 400, { error: 'Γράψτε έναν αριθμό.' });
+      }
       if (rd.type === 'ab') { if (val !== 'A' && val !== 'B') return json(res, 400, {}); }
       if (rd.type === 'tf') { if (val !== 'T' && val !== 'F') return json(res, 400, {}); }
       if (rd.type === 'order') {

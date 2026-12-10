@@ -272,5 +272,28 @@ module.exports = {
         { q: 'Το πρώτο χριστουγεννιάτικο δέντρο στην Ελλάδα στήθηκε στα ανάκτορα του Όθωνα.', a: true, why: 'Σύμφωνα με την παράδοση, το 1833 στο Ναύπλιο, με τους Βαβαρούς που έφερε ο βασιλιάς.' }
       ]
     }
-  ]
+  ],
+
+  // ------------------------------------------------------------
+  // ÜBERRASCHUNGSFINALE: erscheint nicht in der Rundenliste. Die Moderation startet es nach
+  // der Siegerehrung ("Finale-Überraschung starten"). Dann zerspringt die Scheibe, das Siegerteam
+  // wird aufgeteilt und jede Person spielt mit dem eigenen Handy.
+  // kind: 'estimate' = Schätzfrage (a als Zahl, wer am nächsten dran ist, bekommt estimatePoints)
+  // ohne kind      = Wissensfrage (Antwort tippen, du wertest mit ✓/✗, points)
+  finale: {
+    title: 'ΤΟ ΜΕΓΑΛΟ ΦΙΝΑΛΕ',
+    rules: 'Εκτιμήσεις και γνώσεις. Στις εκτιμήσεις κερδίζει όποιος είναι πιο κοντά (2 πόντοι), στις ερωτήσεις γνώσεων 1 πόντος για κάθε σωστή απάντηση.',
+    points: 1, estimatePoints: 2,
+    items: [
+      { kind: 'estimate', q: 'Πόσο ψηλός είναι ο Πύργος του Άιφελ μαζί με τις κεραίες;', unit: 'μέτρα', a: 330 },
+      { q: 'Ποια είναι η πρωτεύουσα του Καναδά;', a: 'Οτάβα' },
+      { kind: 'estimate', q: 'Πόσα πλήκτρα έχει ένα κανονικό πιάνο;', unit: 'πλήκτρα', a: 88 },
+      { q: 'Ποιο χημικό στοιχείο έχει το σύμβολο Fe;', a: 'Σίδηρος' },
+      { kind: 'estimate', q: 'Πόσο ψηλός είναι ο Μύτικας, η ψηλότερη κορυφή του Ολύμπου;', unit: 'μέτρα', a: 2918 },
+      { q: 'Σε ποια πόλη γεννήθηκε ο Άγιος Νικόλαος;', a: 'Πάταρα', info: 'Στη Λυκία, στη σημερινή νοτιοδυτική Τουρκία.' },
+      { kind: 'estimate', q: 'Πόσα χιλιόμετρα απέχει η Αθήνα από το Βερολίνο σε ευθεία γραμμή;', unit: 'χιλιόμετρα', a: 1800 },
+      { kind: 'estimate', q: 'Σε ποια χρονιά κυκλοφόρησε το «Last Christmas» των Wham!;', unit: 'έτος', a: 1984 },
+      { kind: 'estimate', q: 'Πόσα λεπτά διαρκεί η ταινία «Μόνος στο σπίτι» (1990);', unit: 'λεπτά', a: 103 }
+    ]
+  }
 };
