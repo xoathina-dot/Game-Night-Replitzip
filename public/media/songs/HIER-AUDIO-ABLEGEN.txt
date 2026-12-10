@@ -1,0 +1,5 @@
+Audiodateien hier ablegen:
+  sing-01.mp3 bis sing-06.mp3   für "Sing it back to me"
+  mashup-01.mp3 bis mashup-05.mp3 für "Τραγουδομπέρδεμα"
+Titel und Lösungen trägst du in quiz.js ein. Mehr oder weniger Songs: Einträge in quiz.js kopieren oder löschen.
+Abgespielt wird auf der Bühne (Fernseher), gestartet über deine Moderation.

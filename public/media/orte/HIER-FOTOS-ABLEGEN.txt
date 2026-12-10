@@ -1,0 +1,3 @@
+Fotos für "Πού στον κόσμο;" hier ablegen: 01.jpg bis 12.jpg
+Reihenfolge und Länder stehen in quiz.js (Runde 2).
+Andere Namen oder Formate (.png, .webp) gehen auch, dann in quiz.js den Dateinamen anpassen.

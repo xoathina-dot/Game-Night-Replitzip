@@ -1,0 +1,110 @@
+GAME NIGHT · Weihnachts-Edition
+================================
+
+Was du brauchst
+---------------
+- Einen Laptop mit Node.js (kostenlos: https://nodejs.org, die LTS-Version). Einmal installieren reicht.
+- Laptop per HDMI am Fernseher.
+- Alle Handys im selben WLAN wie der Laptop. Im Gäste-WLAN oder Hotspot klappt es oft nicht, weil sich die Geräte dort nicht sehen.
+
+Starten
+-------
+Windows: Doppelklick auf "Start Windows.bat"
+Mac:     Rechtsklick auf "Start Mac.command" > Öffnen (beim ersten Mal nötig, danach Doppelklick)
+
+Beim ersten Start fragt Windows bzw. macOS, ob Netzwerkzugriff erlaubt ist: "Zulassen" (privates Netzwerk).
+Das schwarze Fenster während des Spiels offen lassen. Beenden mit Strg+C oder Fenster schließen.
+
+Online mit Replit (wenn der Laptop keine Verbindungen von Handys zulässt)
+-------------------------------------------------------------------------
+1. replit.com öffnen und anmelden (kostenloses Konto reicht zum Spielen).
+2. replit.com/import öffnen, "ZIP" wählen und "Game Night Replit.zip" hochladen, dann importieren.
+3. Oben auf "Run" klicken. In der Konsole erscheinen die Online-Adressen und die PIN.
+   Falls Replits Agent etwas umbauen will: ablehnen, das Spiel braucht keine Änderungen.
+4. Die Zeile "Startseite (nur für dich): https://…/?pin=…" im Browser auf dem Laptop öffnen.
+   Ab da wie gewohnt: Bühne öffnen, Moderations-QR mit dem Tablet scannen, Teams scannen den QR auf der Bühne.
+5. Das Replit-Fenster am Spielabend offen lassen, sonst schläft die App ein.
+Fotos und Songs lädst du in Replit links im Dateibaum unter public/media hoch (gleiche Dateinamen).
+Fragen änderst du direkt in quiz.js, danach in der Moderation "Fragen neu laden".
+Hinweis: Online kann jeder mit dem Link ein Team anlegen, die Moderation ist aber nur mit PIN erreichbar.
+
+Testlauf alleine
+----------------
+Im Paket stecken Platzhalter-Fotos (Pixelbilder mit "PLATZHALTER") und kurze Test-Melodien für die Song-Runden.
+In der Moderation (Lobby oder Werkzeuge) "3 Test-Teams dazu" tippen: drei Bot-Teams spielen automatisch mit,
+antworten, buzzern und setzen auch mal den Joker. Vor dem echten Spiel: "Test-Teams entfernen" und
+unter Werkzeuge "Alles zurücksetzen". Deine eigenen Fotos/Songs einfach mit gleichem Namen drüberkopieren.
+
+Ablauf am Abend
+---------------
+1. Im Browser öffnet sich die Startseite. "Bühne öffnen" klicken, das Fenster auf den Fernseher ziehen,
+   einmal auf "Bühne starten" klicken (Ton + Vollbild). Taste F schaltet Vollbild um.
+2. Mit deinem Handy den Moderations-QR auf der Startseite scannen. Darin steckt die PIN, nur für dich.
+3. Die Teams scannen den QR-Code auf dem Fernseher und geben einen Teamnamen ein. Ein Handy pro Team.
+4. Du steuerst alles vom Handy: Weiter, Auflösen, Buzzer werten, Hinweise aufdecken, Timer, Punkte korrigieren.
+
+Die Runden
+----------
+1 Πέντε που καίνε     2 Punkte pro richtiger Antwort. Teams tippen die Antwort. DU hakst auf dem Tablet ✓ oder ✗ ab, die Teams sehen nichts,
+                      bis du auf "Auflösen" tippst. "Vorschläge übernehmen" setzt die automatischen Vorschläge
+                      für alle offenen Antworten, du kannst danach einzeln korrigieren.
+2 Πού στον κόσμο;     Buzzer. Jedes Team darf einmal buzzern, bis alle Teams dran waren, dann sind alle wieder frei.
+                      Du tippst "Richtig" oder "Falsch". Bei Falsch kann das nächste freie Team buzzern.
+3 Κουιζερόλας         Pro Kategorie 4 Fragen. Jedes Team tippt alle 4 Antworten und verteilt die Punkte 1, 2, 3, 4
+                      (jede nur einmal, 4 = am sichersten). Du hakst jede Antwort ab, das Team bekommt die
+                      gesetzten Punkte für jede richtige Antwort.
+4 Η Κότα ή το Αυγό;   A oder B am Handy, automatisch gewertet, 2 Punkte.
+5 Sing it back        Buzzer, du wertest mit Richtig/Falsch (2 Punkte).
+6 Βάλ' τα στη σειρά!  Reihenfolge am Handy. Alles richtig = 3 Punkte, mindestens 4 richtige Positionen = 1 Punkt.
+7 Who dis?            Hinweise nacheinander aufdecken, jedes Team tippt einmal. Je früher, desto mehr Punkte (5 bis 1).
+                      Falsch getippt (von dir mit ✗ markiert) kostet 1 Punkt.
+                      Du hakst ab wie in Runde 1.
+8 Τραγουδομπέρδεμα    Teams schreiben alle 3 Songs auf (Titel + Interpret). Du vergibst pro Song je 1 Punkt
+                      für Titel und Interpret. Reihenfolge der Songs ist egal.
+9 Σοβαρά τώρα;        Wahr/Falsch am Handy, automatisch, 2 Punkte.
+
+Extras
+------
+Team-Figuren   Beim Beitreten wählt jedes Team eine von 10 Pixel-Figuren. Jede Figur gibt es nur einmal
+               und hat ihren eigenen Buzzer-Sound. Maximal 10 Teams.
+Joker          Jedes Team kann einmal im Spiel am Handy den Joker spielen: doppelte Punkte für eine Runde
+               (auch doppelte Minuspunkte!). Geht beim Rundentitel oder bei der ersten Frage einer Runde.
+Spicken        Jedes Team darf einmal im Spiel die Antwort eines anderen Teams ansehen, solange die Frage
+               offen ist. Der Fernseher zeigt allen, wer bei wem spickt. Geht nicht in Buzzer-Runden.
+Auszeichnungen Nach der letzten Runde kommen die Auszeichnungen (Schnellster Buzzer, Mutigste Rater,
+               Goldenes Ohr, Wissensriesen, Joker-Profis, Pechvögel). Mit "Weiter" deckst du eine nach der
+               anderen auf, danach kommt das Siegertreppchen.
+Urkunden       Auf der Startseite (Laptop) oder in der Moderation "Urkunden öffnen": eine Urkunde pro Team
+               mit Figur, Platz, Punkten und Auszeichnungen. Drucken oder als PDF speichern (Querformat,
+               "Hintergrundgrafiken" einschalten).
+
+Unter "Werkzeuge" kannst du jederzeit Punkte von Hand ändern, Teams umbenennen/entfernen, Joker/Spicken zurücksetzen und zu Runden springen.
+
+Audio für die Song-Runden
+-------------------------
+1. Audiodateien (mp3, m4a oder wav) in den Ordner public/media/songs legen,
+   z. B. sing-01.mp3 bis sing-06.mp3 und mashup-01.mp3 bis mashup-05.mp3.
+2. In quiz.js bei der jeweiligen Frage den Dateinamen (audio) und die Lösung eintragen
+   (Sing it back: a = Titel/Interpret; Mashup: t = Titel, i = Interpret, je Song).
+3. Optional nur einen Ausschnitt spielen: from: 12, to: 30 (Sekunden). 0 = ganze Datei.
+4. Am Abend in der Moderation auf "▶ Abspielen" tippen. Der Ton kommt aus Laptop/Fernseher.
+   In der Moderation siehst du, ob eine Datei gefunden wurde (✓) oder noch fehlt.
+
+Fragen, Fotos, Songs ändern
+---------------------------
+- Alle Fragen stehen in quiz.js (mit jedem Texteditor öffnen). Danach in der Moderation "Fragen neu laden".
+- Fotos und Audio in public/media/... ablegen, siehe die Hinweisdateien dort.
+- Für die Song-Runden trägst du Titel und Audiodateien selbst ein.
+
+Spielstand
+----------
+Der Spielstand wird laufend im Ordner "spielstand" gespeichert. Stürzt etwas ab, einfach neu starten,
+es geht an der gleichen Stelle weiter. Für ein neues Spiel: Moderation > Werkzeuge > "Neues Spiel".
+Die PIN steht in spielstand/pin.txt. Ordner löschen = neue PIN und alles zurückgesetzt.
+
+Probleme
+--------
+- Handys kommen nicht auf die Seite: gleiches WLAN? Firewall-Abfrage zugelassen? Link vom Fernseher abtippen.
+- Falsche Adresse im QR (z. B. bei VPN): VPN aus, neu starten.
+- Kein Ton: einmal auf die Bühne klicken, Lautstärke am Laptop/Fernseher prüfen.
+- Port belegt: Läuft Game Night schon in einem anderen Fenster?

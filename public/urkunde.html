@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Night · Urkunden</title>
+<link rel="stylesheet" href="/arcade-fonts.css">
+<style>
+@page{size:A4 landscape;margin:0}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{margin:0;padding:0}
+body{background:#0a0e33;font-family:'M PLUS Rounded 1c',sans-serif;color:#141a6b}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:14px;align-items:center;padding:14px 20px;background:#060924;color:#fff;font-weight:800}
+.bar button{font-family:'Press Start 2P',monospace;font-size:13px;padding:14px 18px;border:0;background:#ffd500;color:#000;cursor:pointer;box-shadow:inset -4px -4px 0 #c98b00,inset 4px 4px 0 #fff3a0}
+.bar span{opacity:.75;font-weight:500}
+.page{width:297mm;height:210mm;margin:20px auto;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page}
+.frame{position:absolute;inset:8mm;
+  background:
+    repeating-linear-gradient(90deg,#e0322c 0 6mm,#2ecc40 6mm 12mm,#ffd500 12mm 18mm) top/100% 6mm no-repeat,
+    repeating-linear-gradient(90deg,#e0322c 0 6mm,#2ecc40 6mm 12mm,#ffd500 12mm 18mm) bottom/100% 6mm no-repeat,
+    repeating-linear-gradient(180deg,#2ecc40 0 6mm,#ffd500 6mm 12mm,#e0322c 12mm 18mm) left/6mm 100% no-repeat,
+    repeating-linear-gradient(180deg,#2ecc40 0 6mm,#ffd500 6mm 12mm,#e0322c 12mm 18mm) right/6mm 100% no-repeat}
+.inner{position:absolute;inset:18mm;padding-bottom:20mm!important;border:1.6mm solid #141a6b;outline:.8mm solid #141a6b;outline-offset:1.6mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8mm 16mm}
+.k1{font-family:'Press Start 2P',monospace;font-size:9mm;letter-spacing:.06em;color:#e0322c;text-shadow:1.2mm 1.2mm 0 #ffd500}
+.k2{font-family:'Press Start 2P',monospace;font-size:3.6mm;margin-top:5mm;color:#141a6b;line-height:1.6}
+.row{display:flex;align-items:center;gap:10mm;margin-top:8mm}
+.row .spr{width:38mm;height:38mm}
+.who{text-align:left}
+.who .l{font-size:5mm;font-weight:500}
+.who .n{font-size:13mm;font-weight:800;line-height:1.05;margin-top:1mm;max-width:150mm;overflow-wrap:break-word}
+.place{margin-top:6mm;font-size:6.5mm;font-weight:800}
+.place b{font-family:'Press Start 2P',monospace;font-size:7mm;color:#e0322c;font-weight:400}
+.aw{margin-top:5mm;display:flex;flex-wrap:wrap;gap:3mm;justify-content:center}
+.aw span{font-weight:800;font-size:4.4mm;padding:2mm 4mm;background:#141a6b;color:#ffd500}
+.foot{position:absolute;left:30mm;right:30mm;bottom:25mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:4mm;font-weight:500}
+.sig{width:70mm;border-top:.5mm solid #141a6b;padding-top:2mm;text-align:center}
+.corner{position:absolute;width:20mm;height:20mm}
+.corner .spr{width:20mm;height:20mm}
+.c1{left:24mm;top:24mm}.c2{right:24mm;top:24mm}
+.empty{color:#fff;text-align:center;padding:60px;font-size:20px}
+@media print{body{background:#fff}.bar{display:none}.page{margin:0}}
+</style>
+</head>
+<body>
+<div class="bar"><button onclick="print()">🖨 DRUCKEN / PDF</button><span>Querformat A4. Beim Drucken „Hintergrundgrafiken“ einschalten, damit die Farben mitkommen.</span></div>
+<div id="out"></div>
+<script src="/shared.js"></script>
+<script>
+const { esc } = GN;
+const ORD = (n) => n + 'η';
+fetch('/api/results').then(r => r.json()).then(d => {
+  const date = new Date(d.date).toLocaleDateString('el-GR', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (!d.teams.length) { document.getElementById('out').innerHTML = '<div class="empty">Noch keine Teams im Spiel.</div>'; return; }
+  document.getElementById('out').innerHTML = d.teams.map(t => `
+    <div class="page"><div class="frame"></div>
+      <div class="corner c1">${GN.sprite('tree', 80)}</div><div class="corner c2">${GN.sprite('star', 80)}</div>
+      <div class="inner">
+        <div class="k1">ΔΙΠΛΩΜΑ</div>
+        <div class="k2">${esc((d.title || '').toUpperCase())} · ${esc(d.subtitle || '')}</div>
+        <div class="row">${t.avatar ? GN.sprite(t.avatar, 140) : ''}<div class="who"><div class="l">Απονέμεται στην ομάδα</div><div class="n" style="color:${t.color === '#d8e0ff' || t.color === '#5ef0ff' ? '#141a6b' : t.color}">${esc(t.name)}</div></div></div>
+        <div class="place">για την <b>${ORD(t.place)}</b> θέση με <b>${t.score}</b> πόντους</div>
+        ${t.awards.length ? `<div class="aw">${t.awards.map(a => `<span>★ ${esc(a.title)}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="foot"><div>${esc(date)}</div><div class="sig">Η παρουσιάστρια</div></div>
+    </div>`).join('');
+});
+</script>
+</body>
+</html>

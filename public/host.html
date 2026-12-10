@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e33">
+<title>Game Night · Moderation</title>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/arcade-fonts.css">
+<style>
+body{font-family:'M PLUS Rounded 1c',system-ui,sans-serif;background:#0a0e33;color:#fff;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) 12px 120px}
+header{position:sticky;top:0;z-index:10;background:#0a0e33;padding:10px 0 8px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(251,236,200,.12)}
+header .logo{font-family:'Press Start 2P',monospace;font-size:14px;color:#fff;text-shadow:2px 2px 0 #ff3d81}
+header .st{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.25;opacity:.9}
+header .st b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:1}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green);flex:none}
+.dot.off{background:var(--red)}
+section{margin-top:14px}
+h3{font-family:'Press Start 2P',monospace;font-size:10px;line-height:1.6;text-transform:uppercase;color:#ffd500;margin:0 0 10px;font-weight:400}
+.card{background:#141a6b;padding:14px;box-shadow:0 0 0 3px #5ef0ff}
+.q{font-weight:900;font-size:19px;line-height:1.25}
+.a{margin-top:10px;background:rgba(95,181,68,.18);border:1px solid #5fb544;color:#c8f5b8;border-radius:12px;padding:10px 12px;font-weight:900;font-size:18px}
+.a small{display:block;font-weight:700;color:var(--cream2);font-size:14px;margin-top:4px}
+.muted{opacity:.7;font-size:14px;font-weight:700}
+button{font-family:'M PLUS Rounded 1c',system-ui,sans-serif;border:0;border-radius:0;font-weight:900;font-size:16px;padding:12px 14px;background:rgba(251,236,200,.12);color:var(--cream)}
+button:active{transform:translateY(2px)}
+button.pri{background:#ffd500;color:#000}
+button.ok{background:var(--green);color:#fff}
+button.no{background:var(--red);color:#fff}
+button.sel{outline:3px solid #fff}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1}
+.ans{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(251,236,200,.1)}
+.ans:first-child{border-top:0}
+.ans .sw{width:12px;height:36px;border-radius:4px;flex:none}
+.ans .who{flex:1;min-width:0}
+.ans .who b{display:block;font-size:15px}
+.ans .who span{display:block;font-size:17px;font-weight:700;color:var(--cream2);word-break:break-word}
+.ans .who span.none{opacity:.4}
+.ans .pts,.bh .pts{min-width:34px;text-align:center;font-weight:900;font-size:17px;color:var(--mustard)}
+.ans button{padding:9px 12px;font-size:18px;min-width:44px}
+.ans .auto{font-size:12px;opacity:.75}
+.mk{padding:9px 12px;font-size:18px;min-width:46px}
+.sug-ok{box-shadow:inset 3px 0 0 #3dff7a}
+.sug-no{box-shadow:inset 3px 0 0 #ff4136}
+.ans.sug-ok,.ans.sug-no{padding-left:8px}
+.blk{padding:10px 0;border-top:1px solid rgba(251,236,200,.12)}
+.blk:first-of-type{border-top:0}
+.bh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.bh b{flex:1}.bh .sw{width:12px;height:24px;border-radius:2px}
+.sub{display:flex;align-items:center;gap:8px;padding:5px 0 5px 8px}
+.sub .pp{min-width:54px;font-weight:800;color:#ffd500;font-size:14px}
+.sub .tx{flex:1;min-width:0;font-weight:700;word-break:break-word}
+.song{margin:4px 0 8px}.song .sn{font-size:12px;opacity:.6;font-weight:800;margin-left:8px}
+.cl{padding:8px 10px;border-radius:10px;margin-top:6px;background:rgba(0,0,0,.2);font-weight:700;font-size:15px;line-height:1.3;opacity:.55}
+.cl.on{opacity:1;background:rgba(244,180,58,.18);border:1px solid var(--mustard)}
+.queue{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.queue div{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.2)}
+.queue div.first{background:var(--mustard);color:var(--brown);font-size:22px}
+.queue div.out{opacity:.4;text-decoration:line-through}
+.bigbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bigbtns button{padding:20px;font-size:22px}
+.boardh{display:flex;flex-direction:column;gap:10px}
+.boardh .cat{display:flex;gap:6px;align-items:center}
+.boardh .cat b{flex:1;font-size:14px;min-width:0}
+.boardh .cat button{width:48px;padding:12px 0;background:var(--orange);color:#fff;font-size:18px}
+.boardh .cat button.used{background:rgba(251,236,200,.1);color:rgba(251,236,200,.4)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#060924;border-top:1px solid rgba(251,236,200,.15);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+nav .in{max-width:900px;margin:0 auto;display:grid;grid-template-columns:70px 1fr 1fr;gap:8px}
+nav button{padding:16px 8px;font-size:17px}
+.team{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(251,236,200,.1)}
+.team:first-child{border-top:0}
+.team input{flex:1;min-width:0;background:rgba(0,0,0,.25);color:var(--cream);border:1px solid rgba(251,236,200,.2);border-radius:10px;padding:9px 10px;font-weight:700;font-size:15px}
+.team .s{width:40px;text-align:center;font-weight:900;font-size:20px;color:var(--mustard)}
+.team button{padding:9px 11px}
+select{width:100%;padding:12px;border-radius:12px;background:rgba(0,0,0,.25);color:var(--cream);border:1px solid rgba(251,236,200,.2);font:700 16px var(--font)}
+details summary{cursor:pointer;font-weight:900;padding:12px 0;color:var(--mustard);list-style:none}
+details summary::before{content:"▸ "}
+details[open] summary::before{content:"▾ "}
+.login{min-height:80vh;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.login input{font-size:32px;text-align:center;letter-spacing:.4em;padding:14px;border-radius:14px;border:0;font-weight:900}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(251,236,200,.12);font-size:13px;font-weight:900;margin-right:6px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--red);color:#fff;padding:8px 16px;border-radius:999px;font-weight:700;z-index:30}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav id="nav" class="hidden"><div class="in"><button id="bPrev">◀</button><button id="bMid">Auflösen</button><button id="bNext" class="pri">Weiter ▶</button></div></nav>
+<script src="/shared.js"></script>
+<script>
+const { esc, api } = GN;
+const $ = (id) => document.getElementById(id);
+let PIN = null;
+const hm = location.hash.match(/pin=(\d{4})/);
+if (hm) { PIN = hm[1]; try { localStorage.setItem('gn_pin', PIN); } catch (e) { } history.replaceState(null, '', location.pathname); }
+if (!PIN) { try { PIN = localStorage.getItem('gn_pin'); } catch (e) { } }
+let S = null, conn = null, connected = false, armed = {};
+const TYPE = { confidence: 'Einsatz 1–4', mashup: 'Songs aufschreiben',  text: 'Antwort tippen', ab: 'A oder B', tf: 'Wahr/Falsch', order: 'Reihenfolge', clues: 'Hinweise', buzz: 'Buzzer', board: 'Kouizerolas-Tafel' };
+const PHASE = { awards: 'Auszeichnungen', lobby: 'Lobby', intro: 'Rundentitel', item: 'Frage', board: 'Tafel', scores: 'Punktestand', final: 'Finale' };
+
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
+async function act(action, extra) {
+  const r = await api('/api/host', Object.assign({ pin: PIN, action }, extra || {}));
+  if (r.status === 403) { toast('PIN falsch'); logout(); }
+  else if (!r.ok && r.status !== 200) toast(r.error || 'Hat nicht geklappt');
+  if (navigator.vibrate) navigator.vibrate(15);
+  return r;
+}
+function logout() { try { localStorage.removeItem('gn_pin'); } catch (e) { } PIN = null; if (conn) conn.close(); showLogin(); }
+function showLogin() {
+  $('nav').classList.add('hidden');
+  $('app').innerHTML = `<div class="login"><div style="font-family:'Press Start 2P',monospace;font-size:30px;line-height:1.4;text-align:center;margin-bottom:20px;text-shadow:4px 4px 0 #ff3d81">GAME<br>NIGHT</div>
+    <div style="text-align:center;font-weight:700">Moderation · PIN eingeben</div>
+    <input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"><button class="pri" id="go" style="padding:16px;font-size:20px">Weiter</button>
+    <div class="muted" style="text-align:center">Die PIN steht im Server-Fenster auf dem Laptop und auf der Startseite.</div></div>`;
+  const go = async () => {
+    const p = $('pin').value.trim();
+    const r = await api('/api/host', { pin: p, action: 'check' });
+    if (r.ok) { PIN = p; try { localStorage.setItem('gn_pin', p); } catch (e) { } start(); } else toast('PIN falsch');
+  };
+  $('go').onclick = go; $('pin').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+async function start() {
+  const chk = await api('/api/host', { pin: PIN, action: 'check' });
+  if (chk.status === 403) { logout(); return; }
+  $('app').innerHTML = `<header><div class="logo">GN</div><div class="st" id="st"></div><div class="dot" id="dot"></div></header><div id="body"></div>`;
+  $('nav').classList.remove('hidden');
+  conn = GN.connect('/events?role=host&pin=' + encodeURIComponent(PIN), (s) => { S = s; render(); }, (ok) => {
+    connected = ok; const d = $('dot'); if (d) d.classList.toggle('off', !ok);
+  });
+}
+
+const tm = () => GN.teamMap(S);
+function render() {
+  const rd = S.round; const it = S.item;
+  $('st').innerHTML = S.phase === 'lobby' ? `<b>Lobby</b>${S.teams.length} Teams verbunden` :
+    S.phase === 'final' ? `<b>Finale</b>Siegerehrung` : S.phase === 'awards' ? `<b>Auszeichnungen</b>${S.awardStep}/${(S.awards || []).length} gezeigt` :
+    `<b>${esc(rd.title)}</b>Runde ${S.r + 1}/${S.nRounds} · ${PHASE[S.phase]}${S.phase === 'item' && rd.type !== 'board' ? ` ${S.i + 1}/${rd.n}` : ''}${S.revealed ? ' · aufgelöst' : ''}`;
+  // Fokus im Umbenennen-Feld nicht zerstören
+  const ae = document.activeElement;
+  if (ae && ae.tagName === 'INPUT' && ae.dataset.team) { renderNav(); return; }
+  const openTools = document.querySelector('details[open]') ? true : false;
+  let h = '';
+  if (S.phase === 'lobby') h += lobbyCard();
+  if (S.phase === 'intro') h += `<section><h3>Auf der Bühne</h3><div class="card"><div class="q">${esc(rd.title)}</div><div class="muted" style="margin-top:6px">${esc(rd.rules)}</div><div style="margin-top:8px"><span class="pill">${TYPE[rd.type]}</span>${rd.n ? `<span class="pill">${rd.n} ${rd.type === 'board' ? 'Felder' : 'Fragen'}</span>` : ''}</div></div></section>`;
+  if (S.phase === 'board') h += boardCard();
+  if (S.phase === 'awards') h += `<section><h3>Auszeichnungen</h3><div class="card">${(S.awards || []).map((a, k) => `<div class="ans" style="${k < S.awardStep ? '' : 'opacity:.45'}"><div class="who"><b>${k < S.awardStep ? '✓ ' : ''}${esc(a.de)}</b><span>${esc(a.teams.map(id => (tm()[id] || {}).name).join(' & '))} · ${a.value}</span></div></div>`).join('') || '<div class="muted">Keine Auszeichnungen (zu wenig Spieldaten)</div>'}<div class="muted" style="margin-top:8px">„Weiter“ deckt die nächste Auszeichnung auf, danach kommt das Finale.</div></div></section>`;
+  if (S.phase === 'final') h += `<section><h3>Urkunden</h3><div class="card"><div class="muted" style="margin-bottom:10px">Am besten auf dem Laptop öffnen und drucken (oder als PDF speichern).</div><div class="row"><button class="pri" onclick="window.open('/urkunde','_blank')">🏆 Urkunden öffnen</button></div></div></section>`;
+  if (S.phase === 'scores' || S.phase === 'final') h += `<section><h3>Punktestand</h3><div class="card">${[...S.teams].sort((a, b) => b.score - a.score).map((t, k) => `<div class="ans"><span class="sw" style="background:${t.color}"></span><div class="who"><b>${k + 1}. ${esc(t.name)}</b></div><div class="pts" style="font-size:22px">${t.score}</div></div>`).join('') || '<div class="muted">Keine Teams</div>'}</div></section>`;
+  if (S.phase === 'item' && it) h += itemCard(it) + controls(it);
+  h += timerCard() + tools(openTools);
+  $('body').innerHTML = h;
+  bind();
+  renderNav();
+}
+function lobbyCard() {
+  return `<section><h3>Lobby</h3><div class="card"><div class="q">${S.teams.length ? S.teams.length + ' Teams sind drin' : 'Noch keine Teams'}</div>
+    <div class="muted" style="margin-top:6px">Die Teams scannen den QR-Code auf dem Fernseher. Link: ${esc(S.joinUrl)}</div>
+    <div style="margin-top:10px">${S.teams.map(t => `<span class="pill" style="background:${t.color};color:#000">${t.avatar ? GN.sprite(t.avatar, 14) + ' ' : ''}${esc(t.name)}</span>`).join(' ')}</div>
+    <div class="row" style="margin-top:12px"><button data-a="botsAdd">🤖 3 Test-Teams dazu</button>${S.teams.some(t => t.bot) ? '<button data-a="botsRemove">Test-Teams entfernen</button>' : ''}</div>
+    <div class="muted" style="margin-top:6px">Test-Teams spielen automatisch mit (antworten, buzzern, setzen Joker). Vor dem echten Spiel wieder entfernen.</div></div></section>`;
+}
+function boardCard() {
+  const b = S.board;
+  return `<section><h3>Feld wählen</h3><div class="card boardh">${b.cats.map((c, ci) => `<div class="cat"><b>${esc(c)}</b>${b.values.map((v, vi) => `<button class="${b.used.includes(ci + '-' + vi) ? 'used' : ''}" data-pick="${ci},${vi}">${v}</button>`).join('')}</div>`).join('')}
+    <div class="muted">Graue Felder sind schon gespielt, du kannst sie trotzdem öffnen.</div></div></section>`;
+}
+function itemCard(it) {
+  let body = '';
+  switch (it.type) {
+    case 'text': body = `<div class="q">${esc(it.q)}</div>${it.img ? `<div class="muted" style="margin-top:4px">Foto: ${esc(it.imgName)} ${it.imgOk ? '✓' : '· fehlt noch'}</div>` : ''}<div class="a">${esc(it.a)}${it.info ? `<small>${esc(it.info)}</small>` : ''}</div>`; break;
+    case 'ab': body = `<div class="q">${esc(it.q)}</div><div class="a">${it.correct === 'A' ? 'Α' : 'Β'}: ${esc(it.correct === 'A' ? it.A.label : it.B.label)}<small>Α ${esc(it.A.label)} (${esc(it.A.info)}) · Β ${esc(it.B.label)} (${esc(it.B.info)})</small></div>`; break;
+    case 'tf': body = `<div class="q">${esc(it.q)}</div><div class="a">${it.a ? 'ΑΛΗΘΕΙΑ' : 'ΨΕΜΑ'}<small>${esc(it.why || '')}</small></div>`; break;
+    case 'order': body = `<div class="q">${esc(it.q)}</div><div class="a">${it.solution.map((x, k) => `${k + 1}. ${esc(x.label)} <span style="opacity:.7">${esc(x.info)}</span>`).join('<br>')}</div>`; break;
+    case 'clues': body = `<div class="a" style="margin-top:0">${esc(it.a)}${it.imgName ? `<small>Foto: ${esc(it.imgName)} ${it.imgOk ? '✓' : '· fehlt noch'}</small>` : ''}</div>${it.clues.map((c, k) => `<div class="cl ${k <= it.clue ? 'on' : ''}"><b>${k + 1}.</b> ${esc(c)}</div>`).join('')}`; break;
+    case 'buzz': body = `<div class="q">${esc(it.q)}</div>${it.imgName ? `<div class="muted" style="margin-top:4px">Foto: ${esc(it.imgName)} ${it.imgOk ? '✓' : '· fehlt noch'}</div>` : ''}<div class="a">${esc(it.a)}${it.info ? ' · ' + esc(it.info) : ''}${it.hasAudio ? `<small>Audio: ${esc(it.audioName)} ${it.audioOk ? '✓' : '· fehlt noch'}</small>` : ''}</div>`; break;
+    case 'confidence': body = `<div class="q">${esc(it.cat)}</div>${it.qs.map((q, k) => `<div class="cl on" style="opacity:1"><b>${k + 1}.</b> ${esc(q)}<div style="color:#c8f5b8;margin-top:4px">→ ${esc(it.as[k])}</div></div>`).join('')}`; break;
+    case 'mashup': body = `<div class="q">${esc(it.q)}</div><div class="a">${it.songs.map((x, k) => `${k + 1}. ${esc(x.t)} <span style="opacity:.75">· ${esc(x.i)}</span>`).join('<br>')}${it.hasAudio ? `<small>Audio: ${esc(it.audioName)} ${it.audioOk ? '✓' : '· fehlt noch'}</small>` : ''}</div>`; break;
+    case 'board': body = `<div class="muted">${esc(it.cat)} · ${it.value} Punkte</div><div class="q" style="margin-top:4px">${esc(it.q)}</div><div class="a">${esc(it.a)}</div>`; break;
+  }
+  return `<section><h3>Frage${S.revealed ? ' · aufgelöst' : ''}</h3><div class="card">${body}</div></section>`;
+}
+function controls(it) {
+  let h = '';
+  if (it.type === 'clues') h += `<section><h3>Hinweise · ${it.clue + 1}/${it.total} sichtbar</h3><div class="row"><button data-clue="-1" ${it.clue <= 0 ? 'disabled' : ''}>◀ Zurück</button><button class="pri" data-clue="1" ${it.clue >= it.total - 1 || S.revealed ? 'disabled' : ''}>Nächster Hinweis ▶</button></div></section>`;
+  if (it.type === 'buzz' || it.type === 'board') {
+    const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
+    const q = S.buzz.queue.map(id => { const t = tm()[id]; if (!t) return ''; const out = S.buzz.out.includes(id); return `<div class="${out ? 'out' : (active[0] === id && !S.buzz.winner ? 'first' : '')}"><span class="sw" style="width:12px;height:22px;border-radius:4px;background:${t.color}"></span>${esc(t.name)}${S.buzz.winner === id ? ' ✓' : ''}</div>`; }).join('');
+    h += `<section><h3>Buzzer · ${S.buzz.winner ? 'entschieden' : S.buzz.open ? 'offen' : 'gesperrt'}</h3><div class="card"><div class="queue">${q || '<div class="muted" style="background:none;font-size:15px;font-weight:700">Noch hat niemand gebuzzert.</div>'}</div>
+      <div class="bigbtns"><button class="ok" data-a="buzzRight" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✓ Richtig</button><button class="no" data-a="buzzWrong" ${active.length && !S.buzz.winner ? '' : 'disabled'}>✗ Falsch</button></div>
+      <div class="row" style="margin-top:10px"><button data-a="buzzReset">Buzzer zurücksetzen</button><button data-a="buzzLock">${S.buzz.open ? 'Sperren' : 'Öffnen'}</button></div>
+      ${S.cycleUsed && (S.cycleUsed.length || (S.round && S.round.type === 'buzz')) && S.cycleUsed !== undefined && it.type === 'buzz' && S.cycleUsed.length ? `<div class="muted" style="margin-top:12px">Schon dran in diesem Durchgang: ${S.cycleUsed.map(id => tm()[id] ? esc(tm()[id].name) : '').filter(Boolean).join(', ')}. Wenn alle dran waren, geht es automatisch von vorne los.</div><div class="row" style="margin-top:8px"><button data-a="cycleReset">Durchgang neu starten</button></div>` : ''}
+      ${it.hasAudio ? `<div class="row" style="margin-top:10px"><button class="pri" data-audio="play">▶ Abspielen</button><button data-audio="stop">⏹ Stopp</button></div>` : ''}</div></section>`;
+  } else {
+    const manual = ['text', 'clues', 'confidence', 'mashup'].includes(it.type);
+    const mk = (id, part, ok, on, cls) => `<button class="mk ${on ? cls : ''}" data-mark="${id}" ${part !== null ? `data-part="${part}"` : ''} data-ok="${ok ? 1 : 0}">${ok ? '✓' : '✗'}</button>`;
+    const sugCls = (v) => v === true ? 'sug-ok' : v === false ? 'sug-no' : '';
+    let open = 0;
+    const rows = (S.hostAnswers || []).map(a => {
+      const t = tm()[a.id]; if (!t) return '';
+      const ptsTxt = `<div class="pts">${a.pts === null ? '' : (a.pts > 0 ? '+' : '') + a.pts}</div>`;
+      if (it.type === 'confidence') {
+        if (a.v === null) return `<div class="ans"><span class="sw" style="background:${t.color}"></span><div class="who"><b>${esc(t.name)}</b><span class="none">noch keine Antwort</span></div></div>`;
+        const m = (a.mark && typeof a.mark === 'object') ? a.mark : {};
+        const sub = it.qs.map((q, k) => { if (m[k] === undefined) open++; return `<div class="sub ${sugCls(a.auto && a.auto[k])}"><span class="pp">${a.v.pts[k]}P</span><span class="tx">${k + 1}. ${esc(a.v.answers[k] || '–')}</span>${mk(a.id, k, true, m[k] === true, 'ok')}${mk(a.id, k, false, m[k] === false, 'no')}</div>`; }).join('');
+        return `<div class="blk"><div class="bh"><span class="sw" style="background:${t.color}"></span><b>${esc(t.name)}</b>${ptsTxt}</div>${sub}</div>`;
+      }
+      if (it.type === 'mashup') {
+        if (a.v === null) return `<div class="ans"><span class="sw" style="background:${t.color}"></span><div class="who"><b>${esc(t.name)}</b><span class="none">noch keine Antwort</span></div></div>`;
+        const m = (a.mark && typeof a.mark === 'object') ? a.mark : {};
+        const sub = a.v.songs.map((x, k) => {
+          const cell = (f, lab) => { const p = k + f; const has = !!x[f]; if (has && m[p] === undefined) open++; return `<div class="sub ${has ? sugCls(a.auto && a.auto[k] && a.auto[k][f]) : ''}"><span class="pp">${lab}</span><span class="tx">${has ? esc(x[f]) : '<i style="opacity:.4">leer</i>'}</span>${has ? mk(a.id, p, true, m[p] === true, 'ok') + mk(a.id, p, false, m[p] === false, 'no') : ''}</div>`; };
+          return `<div class="song"><div class="sn">Song ${k + 1}</div>${cell('t', 'Titel')}${cell('i', 'Interpret')}</div>`;
+        }).join('');
+        return `<div class="blk"><div class="bh"><span class="sw" style="background:${t.color}"></span><b>${esc(t.name)}</b>${ptsTxt}</div>${sub}</div>`;
+      }
+      let v = a.v;
+      if (it.type === 'ab') v = a.v ? (a.v === 'A' ? 'Α · ' + it.A.label : 'Β · ' + it.B.label) : null;
+      if (it.type === 'tf') v = a.v ? (a.v === 'T' ? 'Αλήθεια' : 'Ψέμα') : null;
+      if (it.type === 'order') v = a.v ? `${a.auto}/${it.items.length} richtig` : null;
+      if (it.type === 'clues' && a.v) v = `${a.v} · bei Hinweis ${a.clue + 1}`;
+      let isOk, hint = '';
+      if (manual) {
+        isOk = a.mark; if (a.v !== null && a.mark === null) open++;
+        hint = a.v !== null ? `<div class="auto">${a.mark === null ? 'Vorschlag: ' + (a.auto ? 'richtig' : 'falsch') : 'bewertet'}</div>` : '';
+      } else {
+        isOk = a.mark !== null ? a.mark : (it.type === 'order' ? null : a.auto);
+        hint = a.mark === null && a.v !== null && it.type !== 'order' ? `<div class="auto">automatisch: ${a.auto ? 'richtig' : 'falsch'}</div>` : (a.mark !== null ? `<div class="auto">von dir korrigiert</div>` : '');
+      }
+      return `<div class="ans ${manual && a.mark === null && a.v !== null ? sugCls(a.auto) : ''}"><span class="sw" style="background:${t.color}"></span><div class="who"><b>${esc(t.name)}</b><span class="${v === null ? 'none' : ''}">${v === null ? 'noch keine Antwort' : esc(v)}</span>${hint}</div>
+        ${ptsTxt}${mk(a.id, null, true, isOk === true, 'ok')}${mk(a.id, null, false, isOk === false && a.v !== null, 'no')}</div>`;
+    }).join('');
+    const n = S.answered.length;
+    const info = manual
+      ? `<div class="row" style="margin-bottom:10px"><button data-a="markAuto">Vorschläge übernehmen${open ? ` (${open} offen)` : ''}</button></div>`
+      : '';
+    const foot = manual
+      ? `<div class="muted" style="margin-top:8px">Du wertest selbst: ✓ oder ✗ antippen, nochmal tippen hebt es auf. Die Teams sehen nichts, bis du auflöst.${open ? ` <b style="color:#ffd500">Noch ${open} offen.</b>` : ''} Grün/rot umrandet = Vorschlag.</div>`
+      : `<div class="muted" style="margin-top:8px">Punkte zählen nach dem Auflösen. ✓/✗ überschreibt die automatische Prüfung, nochmal tippen hebt es auf.</div>`;
+    if (it.type === 'mashup' && it.hasAudio) h += `<section><h3>Audio</h3><div class="row"><button class="pri" data-audio="play">▶ Abspielen</button><button data-audio="stop">⏹ Stopp</button></div></section>`;
+    h += `<section><h3>Antworten · ${n}/${S.teams.length}</h3><div class="card">${info}${rows || '<div class="muted">Keine Teams</div>'}${foot}</div></section>`;
+  }
+  return h;
+}
+function timerCard() {
+  if (S.phase !== 'item') return '';
+  return `<section><h3>Timer</h3><div class="row"><button data-timer="15">15 s</button><button data-timer="30">30 s</button><button data-timer="60">60 s</button><button data-timer="0">Stopp</button></div></section>`;
+}
+function tools(open) {
+  return `<section><details ${open ? 'open' : ''}><summary>Werkzeuge · Teams · Springen</summary>
+    <div class="card" style="margin-bottom:10px"><div class="row"><button data-a="overlay" class="${S.overlay ? 'sel' : ''}">${S.overlay ? 'Punktestand ausblenden' : 'Punktestand einblenden'}</button></div></div>
+    <h3>Teams & Punkte</h3><div class="card">${S.teams.map(t => `<div class="team"><span style="width:10px;height:28px;border-radius:4px;background:${t.color}"></span><input data-team="${t.id}" value="${esc(t.name)}"><button data-adj="${t.id}" data-d="-1">−</button><div class="s">${t.score}</div><button data-adj="${t.id}" data-d="1">+</button><button data-rm="${t.id}" class="${armed['rm' + t.id] ? 'no' : ''}">${armed['rm' + t.id] ? 'Sicher?' : '✕'}</button></div>
+      <div class="muted" style="font-size:13px;margin:-2px 0 6px 18px">${t.avatar ? GN.sprite(t.avatar, 16) + ' ' : ''}🃏 ${t.joker !== null ? 'Joker in Runde ' + (t.joker + 1) + ` <a href="#" data-jr="${t.id}" style="color:#5ef0ff">zurücksetzen</a>` : 'Joker frei'} · 👀 ${t.peek ? `Spicken benutzt <a href="#" data-pr="${t.id}" style="color:#5ef0ff">zurücksetzen</a>` : 'Spicken frei'}</div>`).join('') || '<div class="muted">Noch keine Teams</div>'}
+      <div class="muted" style="margin-top:6px">Namen ändern: Feld antippen, tippen, Enter.</div></div>
+    <h3 style="margin-top:14px">Zu Runde springen</h3><select id="jump"><option value="">Runde wählen…</option>${S.rounds.map(r => `<option value="${r.k}">${r.k + 1}. ${esc(r.title)}</option>`).join('')}</select>
+    ${S.itemTitles && (S.phase === 'item' || S.phase === 'intro' || S.phase === 'scores') ? `<h3 style="margin-top:14px">Zu Frage springen</h3><select id="jumpItem"><option value="">Frage wählen…</option>${S.itemTitles.map((t, k) => `<option value="${k}">${k + 1}. ${esc(t)}</option>`).join('')}</select>` : ''}
+    <h3 style="margin-top:14px">Sonstiges</h3><div class="card"><div class="row"><button data-a="lobby">Zur Lobby</button><button data-a="final">Zum Finale</button></div>
+      <div class="row" style="margin-top:8px"><button data-a="botsAdd">🤖 3 Test-Teams dazu</button><button data-a="botsRemove">Test-Teams entfernen</button></div>
+      <div class="row" style="margin-top:8px"><button data-a="awards">Zu den Auszeichnungen</button><button onclick="window.open('/urkunde','_blank')">Urkunden</button></div>
+      <div class="row" style="margin-top:8px"><button data-a="reload">Fragen neu laden</button><button data-sound="fanfare">🎺 Fanfare</button></div>
+      <div class="row" style="margin-top:8px"><button data-new="keep" class="${armed.keep ? 'no' : ''}">${armed.keep ? 'Wirklich? Punkte weg' : 'Neues Spiel, Teams behalten'}</button></div>
+      <div class="row" style="margin-top:8px"><button data-new="all" class="${armed.all ? 'no' : ''}">${armed.all ? 'Wirklich? Alles weg' : 'Alles zurücksetzen'}</button></div>
+      <div class="muted" style="margin-top:8px">PIN: ${esc(S.pin)} · <a href="#" id="lo" style="color:var(--mustard)">abmelden</a></div></div>
+  </details></section>`;
+}
+function arm(k) { armed[k] = true; render(); setTimeout(() => { armed[k] = false; if (S) render(); }, 3000); }
+function bind() {
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { const [c, v] = b.dataset.pick.split(',').map(Number); act('pick', { c, v }); });
+  document.querySelectorAll('[data-clue]').forEach(b => b.onclick = () => act('clue', { dir: +b.dataset.clue }));
+  document.querySelectorAll('[data-audio]').forEach(b => b.onclick = () => act('audio', { cmd: b.dataset.audio }));
+  document.querySelectorAll('[data-timer]').forEach(b => b.onclick = () => act('timer', { sec: +b.dataset.timer }));
+  document.querySelectorAll('[data-sound]').forEach(b => b.onclick = () => act('sound', { kind: b.dataset.sound }));
+  document.querySelectorAll('[data-mark]').forEach(b => b.onclick = () => {
+    const a = S.hostAnswers.find(x => x.id === b.dataset.mark); const want = b.dataset.ok === '1';
+    const part = b.dataset.part;
+    if (part !== undefined) {
+      const m = (a && a.mark && typeof a.mark === 'object') ? a.mark : {};
+      const key = /^\d+$/.test(part) ? +part : part;
+      act('mark', { team: b.dataset.mark, part: key, ok: m[key] === want ? null : want });
+    } else act('mark', { team: b.dataset.mark, ok: (a && a.mark === want) ? null : want });
+  });
+  document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => act('adjust', { team: b.dataset.adj, delta: +b.dataset.d }));
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const k = 'rm' + b.dataset.rm; if (armed[k]) { armed[k] = false; act('remove', { team: b.dataset.rm }); } else arm(k); });
+  document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const k = b.dataset.new; if (armed[k]) { armed[k] = false; act('newgame', { keepTeams: k === 'keep' }); } else arm(k); });
+  document.querySelectorAll('input[data-team]').forEach(i => {
+    const done = () => { if (i.value.trim() && i.value.trim() !== (tm()[i.dataset.team] || {}).name) act('rename', { team: i.dataset.team, name: i.value.trim() }); };
+    i.onkeydown = e => { if (e.key === 'Enter') { i.blur(); } };
+    i.onblur = () => { done(); setTimeout(render, 50); };
+  });
+  const j = $('jump'); if (j) j.onchange = () => { if (j.value !== '') act('jump', { r: +j.value }); };
+  const ji = $('jumpItem'); if (ji) ji.onchange = () => { if (ji.value !== '') act('item', { i: +ji.value }); };
+  document.querySelectorAll('[data-jr]').forEach(a => a.onclick = (e) => { e.preventDefault(); act('jokerSet', { team: a.dataset.jr, r: null }); });
+  document.querySelectorAll('[data-pr]').forEach(a => a.onclick = (e) => { e.preventDefault(); act('peekReset', { team: a.dataset.pr }); });
+  const lo = $('lo'); if (lo) lo.onclick = (e) => { e.preventDefault(); logout(); };
+}
+function renderNav() {
+  const p = $('bPrev'), m = $('bMid'), n = $('bNext');
+  const rd = S.round; const it = S.item;
+  p.disabled = S.phase === 'lobby';
+  let mid = null;
+  if (S.phase === 'item' && it) {
+    if (it.type === 'buzz' || it.type === 'board') mid = S.revealed ? ['Verbergen', 'hide'] : ['Auflösen', 'reveal'];
+    else mid = S.revealed ? ['Verbergen', 'hide'] : ['Auflösen', 'reveal'];
+  } else if (S.phase !== 'lobby') mid = [S.overlay ? 'Stand aus' : 'Stand', 'overlay'];
+  m.style.visibility = mid ? 'visible' : 'hidden';
+  if (mid) { m.textContent = mid[0]; m.onclick = () => act(mid[1]); m.className = (mid[1] === 'reveal') ? 'ok' : ''; }
+  let nl = 'Weiter ▶';
+  if (S.phase === 'lobby') nl = 'Spiel starten ▶';
+  else if (S.phase === 'intro') nl = rd.type === 'board' ? 'Zur Tafel ▶' : 'Erste Frage ▶';
+  else if (S.phase === 'item' && rd.type === 'board') nl = 'Zur Tafel ▶';
+  else if (S.phase === 'item' && S.i === rd.n - 1) nl = 'Punktestand ▶';
+  else if (S.phase === 'board') nl = 'Runde beenden ▶';
+  else if (S.phase === 'scores') nl = S.r < S.nRounds - 1 ? 'Nächste Runde ▶' : 'Auszeichnungen ▶';
+  else if (S.phase === 'awards') nl = S.awardStep < (S.awards || []).length ? 'Nächste Auszeichnung ▶' : 'Finale ▶';
+  else if (S.phase === 'final') nl = '🎉';
+  n.textContent = nl; n.disabled = S.phase === 'final';
+  p.onclick = () => act('prev'); n.onclick = () => act('next');
+}
+if (PIN) start(); else showLogin();
+</script>
+</body>
+</html>

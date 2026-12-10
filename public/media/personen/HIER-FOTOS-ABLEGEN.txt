@@ -1,0 +1,2 @@
+Fotos für "Who dis?" hier ablegen: 01.jpg bis 12.jpg
+Sie erscheinen erst beim Auflösen. Reihenfolge steht in quiz.js (Runde 7).

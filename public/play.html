@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a0e33">
+<title>Game Night · Ομάδα</title>
+<link rel="stylesheet" href="/arcade-fonts.css">
+<style>
+:root{--px:'Press Start 2P',monospace;--rd:'M PLUS Rounded 1c',system-ui,sans-serif;--bg:#0a0e33;--win:#141a6b;--win2:#0f1452;--cy:#5ef0ff;--ye:#ffd500;--pk:#ff3d81;--gr:#3dff7a;--rd2:#ff4136;
+  --rust:#ffd500;--cream:#fff;--brown:#fff;--brown2:#0f1452;--mustard:#ffd500;--red:#ff4136;--green:#3dff7a}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0;padding:0}
+button{cursor:pointer}
+body{font-family:var(--rd);font-weight:800;background:var(--bg);background-image:radial-gradient(#fff 1.5px,transparent 2px),radial-gradient(#5ef0ff 1.5px,transparent 2px);background-size:90px 70px,130px 110px;background-position:0 0,40px 30px;animation:sky 30s linear infinite;
+  min-height:100vh;min-height:100dvh;color:#fff;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+@keyframes sky{to{background-position:0 700px,40px 1130px}}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(rgba(0,0,0,.18) 0 2px,transparent 2px 4px);z-index:40}
+.wrap{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 18px calc(18px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;padding:16px 0 18px}
+header .logo{font-family:var(--px);font-size:15px;line-height:1.4;color:#fff;text-shadow:3px 3px 0 var(--pk);flex:none}
+.t3d{text-shadow:3px 3px 0 var(--pk),6px 6px 0 #3a0a4a}
+.me{margin-left:auto;display:flex;align-items:center;background:#000;box-shadow:0 0 0 3px var(--c,#fff);max-width:64%}
+.me .sw{display:none}
+.me .n{padding:7px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;color:var(--c,#fff)}
+.me .s{font-family:var(--px);background:var(--c,#fff);color:#000;padding:9px 10px;font-size:13px}
+main{flex:1;display:flex;flex-direction:column;gap:22px}
+.card{background:var(--win);color:#fff;padding:18px;box-shadow:0 0 0 4px #fff,0 0 0 8px var(--win2),0 0 0 12px var(--cy);margin:12px}
+.label{font-family:var(--px);font-size:10px;line-height:1.6;color:var(--ye);text-transform:uppercase}
+.rt{font-weight:800;font-size:22px;line-height:1.2}
+.q{font-weight:800;font-size:20px;line-height:1.3;text-shadow:2px 2px 0 #000}
+.muted{opacity:.75;font-weight:500}
+input[type=text]{width:100%;font-family:var(--rd);font-size:22px;font-weight:800;padding:14px 16px;border:0;border-radius:0;background:#000;color:var(--gr);outline:none;box-shadow:0 0 0 3px var(--cy);caret-color:var(--ye)}
+input[type=text]::placeholder{color:rgba(94,240,255,.45)}
+input[type=text]:focus{box-shadow:0 0 0 3px var(--ye)}
+.btn{display:block;width:100%;border:0;border-radius:0;padding:16px;font-family:var(--px);font-size:16px;background:var(--ye);color:#000;box-shadow:inset -5px -5px 0 #c98b00,inset 5px 5px 0 #fff3a0,0 0 0 3px #000;transition:transform .06s}
+.btn:active{transform:translateY(3px)}
+.btn.sec{background:#000;color:var(--cy);box-shadow:0 0 0 3px var(--cy);font-size:12px;padding:14px}
+.btn:disabled{opacity:.45}
+.sent{background:#000;box-shadow:0 0 0 3px var(--gr);color:#fff;padding:12px 14px;margin:0 4px}
+.sent b{color:var(--gr)}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:0 6px}
+.choice{border:0;border-radius:0;min-height:150px;padding:14px;font-family:var(--rd);font-weight:800;font-size:21px;line-height:1.15;background:var(--win);color:#fff;box-shadow:0 0 0 4px #fff,0 0 0 8px var(--win2),0 0 0 11px var(--cy);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:8px}
+.choice .L{width:46px;height:46px;background:var(--pk);color:#fff;font-family:var(--px);font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff}
+.choice.sel{background:var(--ye);color:#000;box-shadow:0 0 0 4px #fff,0 0 0 8px var(--win2),0 0 0 11px var(--ye),0 0 24px 8px rgba(255,213,0,.45)}
+.choice.T,.choice.F{font-family:var(--px);font-size:17px}
+.choice.T{color:var(--gr)}.choice.F{color:var(--rd2)}
+.choice.T.sel{background:var(--gr);color:#000}.choice.F.sel{background:var(--rd2);color:#fff}
+.buzzwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:10px 0}
+.buzzer{width:min(74vw,320px);height:min(74vw,320px);border-radius:50%;border:0;position:relative;color:#fff;font-family:var(--px);font-size:30px;text-shadow:3px 3px 0 rgba(0,0,0,.4);
+  background:radial-gradient(circle at 36% 30%,#ff9aa8 0 10%,#ff3d4f 28%,#c8102e 62%,#7a0018 100%);box-shadow:0 14px 0 #4a000f,0 0 0 14px #111,0 0 0 20px #fff,0 0 0 26px var(--pk),0 24px 40px rgba(0,0,0,.6);transition:transform .05s,box-shadow .05s}
+.buzzer:active,.buzzer.down{transform:translateY(10px);box-shadow:0 4px 0 #4a000f,0 0 0 14px #111,0 0 0 20px #fff,0 0 0 26px var(--pk),0 10px 20px rgba(0,0,0,.6)}
+.buzzer:not(:disabled){animation:ready 1s steps(2) infinite}
+@keyframes ready{50%{box-shadow:0 14px 0 #4a000f,0 0 0 14px #111,0 0 0 20px #fff,0 0 0 26px var(--ye),0 0 40px 16px rgba(255,213,0,.5)}}
+.buzzer:disabled{filter:grayscale(.9) brightness(.55)}
+.buzzer.first{filter:none;background:radial-gradient(circle at 36% 30%,#d6ffe2 0 10%,#3dff7a 30%,#12a84a 65%,#06521f 100%);animation:win .3s steps(2) infinite}
+@keyframes win{50%{box-shadow:0 14px 0 #06521f,0 0 0 14px #111,0 0 0 20px #fff,0 0 0 26px var(--gr),0 0 60px 24px rgba(61,255,122,.6)}}
+.bstat{font-family:var(--px);font-size:13px;line-height:1.7;text-align:center;min-height:30px;color:var(--ye)}
+.olist{display:flex;flex-direction:column;gap:12px;padding:0 4px}
+.oi{display:flex;align-items:center;gap:12px;border:0;border-radius:0;padding:12px 14px;background:var(--win);color:#fff;font-family:var(--rd);font-weight:800;font-size:19px;text-align:left;box-shadow:0 0 0 3px var(--cy);min-height:58px}
+.pv.on{background:var(--ye);color:#000;box-shadow:0 0 0 3px #fff}
+.oi .no{width:38px;height:38px;flex:none;display:flex;align-items:center;justify-content:center;background:#000;color:var(--cy);font-family:var(--px);font-size:14px}
+.oi.on{background:#1f2a9e;box-shadow:0 0 0 3px var(--ye)}
+.oi.on .no{background:var(--ye);color:#000}
+.res{padding:20px;text-align:center;font-family:var(--px);font-size:20px;line-height:1.5;margin:0 4px}
+.res.ok{background:var(--gr);color:#000;animation:flashg .25s steps(2) 6}
+.res.no{background:var(--rd2);color:#fff}
+.res.neutral{background:#000;color:#aaa;box-shadow:0 0 0 3px #555}
+@keyframes flashg{50%{background:#fff}}
+.res small{display:block;font-family:var(--rd);font-size:17px;margin-top:6px}
+.waiting{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:20px}
+.waiting .rt{font-family:var(--px);font-size:16px;line-height:1.6;color:var(--ye)}
+.waiting .dots span{display:inline-block;width:14px;height:14px;background:var(--cy);margin:0 6px;animation:bounce .8s steps(2) infinite}
+.waiting .dots span:nth-child(2){animation-delay:.2s;background:var(--pk)}.waiting .dots span:nth-child(3){animation-delay:.4s;background:var(--ye)}
+@keyframes bounce{50%{transform:translateY(-12px)}}
+.join{flex:1;display:flex;flex-direction:column;justify-content:center;gap:24px}
+.join .big{font-family:var(--px);font-size:38px;line-height:1.3;text-align:center;margin-bottom:10px;animation:rain 1.2s steps(6) infinite}
+@keyframes rain{0%{color:#fff}16%{color:#ffd500}33%{color:#3dff7a}50%{color:#5ef0ff}66%{color:#c77dff}83%{color:#ff3d81}}
+.err{color:var(--rd2);min-height:22px}
+.clueno{display:flex;gap:6px}
+.clueno i{flex:1;height:10px;background:#000;box-shadow:0 0 0 2px #333}
+.clueno i.on{background:var(--ye)}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.board div{aspect-ratio:1.2;background:var(--ye);color:#fff;font-family:var(--px);font-size:11px;display:flex;align-items:center;justify-content:center;text-shadow:2px 2px 0 #8a5a00;box-shadow:inset -3px -3px 0 #c98b00}
+.board div.u{background:#1b2270;box-shadow:none;color:transparent;text-shadow:none}
+#conn{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:50;background:var(--rd2);color:#fff;font-weight:800;font-size:14px;padding:6px 14px}
+.avgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px}
+.avb{border:0;background:#000;box-shadow:0 0 0 3px #333;padding:6px 0;display:flex;align-items:center;justify-content:center}
+.avb.on{background:#1f2a9e;box-shadow:0 0 0 3px var(--ye),0 0 16px 4px rgba(255,213,0,.4)}
+.avb:disabled{opacity:.18}
+.avname{text-align:center;margin-top:10px;color:var(--ye);min-height:22px}
+.mav{display:flex;align-items:center;padding:0 0 0 6px}
+.pk summary::-webkit-details-marker{display:none}
+.jk{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--win2),0 0 0 12px var(--ye)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="logo">GAME<br>NIGHT</div><div class="me hidden" id="me"></div></header>
+  <main id="main"></main>
+</div>
+<div id="conn" class="hidden">Σύνδεση…</div>
+<script src="/shared.js"></script>
+<script>
+const { esc, api } = GN;
+const $ = (id) => document.getElementById(id);
+let ME = null; try { ME = JSON.parse(localStorage.getItem('gn_team') || 'null'); } catch (e) { }
+let drafts = {}, confPts = null, pickAv = null, peekRes = null, jokerArm = false, peekOpen = false;
+let S = null, conn = null, lastKey = '', lastItemSig = '', orderPick = [], draft = '', editing = false;
+
+function save(t) { ME = t; try { localStorage.setItem('gn_team', JSON.stringify(t)); } catch (e) { } }
+function startConn() {
+  if (conn) conn.close();
+  const q = ME ? `&team=${encodeURIComponent(ME.team)}&token=${encodeURIComponent(ME.token)}` : '';
+  conn = GN.connect('/events?role=play' + q, (s) => {
+    S = s;
+    if (ME && !s.me) { // Team wurde entfernt oder Spiel neu gestartet
+      ME = null; try { localStorage.removeItem('gn_team'); } catch (e) { }
+    }
+    render();
+  }, ok => $('conn').classList.toggle('hidden', ok));
+}
+
+function renderJoin() {
+  $('me').classList.add('hidden');
+  $('main').innerHTML = `<div class="join"><div class="big">GAME<br>NIGHT</div>
+    <div class="card"><div class="label">1 · ΔΙΑΛΕΞΤΕ ΦΙΓΟΥΡΑ</div><div class="avgrid" id="avg"></div><div class="avname" id="avn">&nbsp;</div></div>
+    <div class="card"><div class="label">2 · ΟΝΟΜΑ ΟΜΑΔΑΣ</div><div class="rt" style="margin:6px 0 14px">Πώς λέγεται η ομάδα σας;</div>
+    <input type="text" id="nm" maxlength="24" placeholder="π.χ. Τα Μελομακάρονα" autocomplete="off" enterkeyhint="go">
+    <div class="err" id="err" style="color:var(--rust);margin-top:8px"></div>
+    <button class="btn" id="go">▶ START</button></div>
+    <div class="muted" style="text-align:center;font-size:14px">Ένα κινητό ανά ομάδα. Αν μπείτε ξανά με το ίδιο όνομα, συνεχίζετε από εκεί που μείνατε.</div></div>`;
+  const taken = () => (S && S.teams ? S.teams.map(t => t.avatar).filter(Boolean) : []);
+  const paintAv = () => {
+    $('avg').innerHTML = GN.AVATARS.map(a => `<button class="avb ${pickAv === a.id ? 'on' : ''}" data-av="${a.id}" ${taken().includes(a.id) ? 'disabled' : ''}>${GN.sprite(a.id, 44)}</button>`).join('');
+    const a = GN.AVATARS.find(x => x.id === pickAv); $('avn').textContent = a ? a.name : 'Πατήστε μια φιγούρα';
+    document.querySelectorAll('.avb').forEach(b => b.onclick = () => { pickAv = b.dataset.av; paintAv(); if (navigator.vibrate) navigator.vibrate(15); });
+  };
+  paintAv(); window._paintAv = paintAv;
+  const go = async () => {
+    const name = $('nm').value.trim(); if (!name) { $('err').textContent = 'Γράψτε ένα όνομα.'; return; }
+    if (!pickAv) { $('err').textContent = 'Διαλέξτε πρώτα μια φιγούρα.'; return; }
+    $('go').disabled = true;
+    const r = await api('/api/join', { name, avatar: pickAv });
+    $('go').disabled = false;
+    if (r.error === 'taken') { $('err').textContent = 'Αυτή η φιγούρα πιάστηκε μόλις. Διαλέξτε άλλη.'; pickAv = null; paintAv(); return; }
+    if (!r.team) { $('err').textContent = r.error || 'Κάτι πήγε στραβά.'; return; }
+    save({ team: r.team, token: r.token }); lastKey = ''; startConn();
+  };
+  $('go').onclick = go; $('nm').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+
+function waiting(title, sub) {
+  return `<div class="waiting"><div class="dots"><span></span><span></span><span></span></div><div class="rt">${esc(title)}</div>${sub ? `<div class="muted">${sub}</div>` : ''}</div>`;
+}
+function resultBox() {
+  if (!S.myResult) return '';
+  const p = S.myResult.pts;
+  if (p === null) return `<div class="res neutral">Δεν απαντήσατε</div>`;
+  if (p > 0) return `<div class="res ok">Σωστό! +${p}</div>`;
+  if (p < 0) return `<div class="res no">${p}</div>`;
+  return `<div class="res no">Λάθος</div>`;
+}
+function key() {
+  const it = S.item || {};
+  return [S.phase, S.r, S.i, S.revealed, it.clue, it.cat, it.value, S.mine ? JSON.stringify(S.mine) : '', S.myResult ? S.myResult.pts : '', S.me ? S.me.name : '',
+    (it.type === 'buzz' || it.type === 'board') ? JSON.stringify([S.buzz.open, S.buzz.queue, S.buzz.out, S.buzz.winner, S.cycleUsed]) : '',
+    S.phase === 'board' && S.board ? S.board.used.join(',') : '',
+    JSON.stringify(((S.teams || []).find(t => S.me && t.id === S.me.id) || {}).joker), String(((S.teams || []).find(t => S.me && t.id === S.me.id) || {}).peek), S.awardStep, (S.phase === 'item' && !S.revealed) ? S.answered.join(',') : ''].join('|');
+}
+function render() {
+  if (!ME || !S.me) { if (lastKey !== 'join') { lastKey = 'join'; renderJoin(); } else if (window._paintAv) window._paintAv(); return; }
+  const meT = (S.teams || []).find(t => t.id === S.me.id) || {};
+  const me = $('me'); me.classList.remove('hidden'); me.style.setProperty('--c', S.me.color);
+  me.innerHTML = `${meT.avatar ? `<span class="mav">${GN.sprite(meT.avatar, 30)}</span>` : ''}<span class="n">${esc(S.me.name)}</span><span class="s">${S.me.score}</span>`;
+  const k = key();
+  if (k === lastKey) return;
+  // Während jemand tippt, nicht das Eingabefeld neu bauen
+  const ae = document.activeElement;
+  if (ae && ae.tagName === 'INPUT' && $('main').contains(ae) && lastKey.split('|').slice(0, 7).join('|') === k.split('|').slice(0, 7).join('|')) { lastKey = k; return; }
+  const itemSig = [S.phase, S.r, S.i, S.item ? S.item.cat + ':' + S.item.value : ''].join('|');
+  if (itemSig !== lastItemSig) { lastItemSig = itemSig; orderPick = []; draft = ''; editing = false; drafts = {}; confPts = null; peekRes = null; jokerArm = false; peekOpen = false; }
+  lastKey = k;
+  const m = $('main'); const it = S.item;
+  switch (S.phase) {
+    case 'lobby': m.innerHTML = waiting('Είστε μέσα!', 'Το παιχνίδι ξεκινά σε λίγο. Κοιτάξτε την τηλεόραση.'); break;
+    case 'intro': m.innerHTML = `<div class="card"><div class="label" style="color:var(--rust)">Γύρος ${S.r + 1}</div><div class="rt" style="font-size:30px;margin:4px 0 10px">${esc(S.round.title)}</div><div class="muted">${esc(S.round.rules)}</div></div>` + jokerCard(meT) + waiting('Ετοιμαστείτε…'); bindJoker(); break;
+    case 'awards': {
+      const A = (S.awards || []).slice(0, S.awardStep);
+      const mine = A.filter(a => a.teams.includes(S.me.id));
+      m.innerHTML = `<div class="card" style="text-align:center"><div class="label">ΒΡΑΒΕΙΑ</div>${mine.length ? mine.map(a => `<div class="rt" style="margin-top:10px;color:var(--ye)">🏆 ${esc(a.title)}</div>`).join('') : '<div class="muted" style="margin-top:8px">Κοιτάξτε την τηλεόραση!</div>'}</div>` +
+        `<div class="card">${A.map(a => `<div style="padding:6px 0"><span style="color:var(--ye)">${esc(a.title)}</span><br>${esc(a.teams.map(id => (S.teams.find(t => t.id === id) || {}).name).join(' & '))}</div>`).join('') || '<div class="muted">…</div>'}</div>`;
+      break;
+    }
+    case 'board': m.innerHTML = `<div class="card"><div class="label" style="color:var(--rust)">${esc(S.round.title)}</div><div class="rt" style="margin:6px 0 12px">Διαλέγουμε κατηγορία…</div>${boardMini()}</div>` + waiting('Ο buzzer ανοίγει με την ερώτηση'); break;
+    case 'scores': case 'final': {
+      const ts = [...S.teams].sort((a, b) => b.score - a.score);
+      const pos = ts.findIndex(t => t.id === S.me.id) + 1;
+      m.innerHTML = `<div class="card" style="text-align:center"><div class="label" style="color:var(--rust)">${S.phase === 'final' ? 'Τέλος!' : 'Βαθμολογία'}</div><div style="font-size:64px;font-weight:900;line-height:1.1;margin:6px 0">${pos}.</div><div class="rt">${S.me.score} πόντοι</div></div>` +
+        `<div class="card">${ts.map((t, k) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;font-weight:${t.id === S.me.id ? 900 : 700}"><span style="width:26px">${k + 1}.</span>${t.avatar ? GN.sprite(t.avatar, 26) : `<span style="width:12px;height:12px;background:${t.color}"></span>`}<span style="flex:1;color:${t.color}">${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div>` + (S.phase === 'final' && S.awards ? `<div class="card"><div class="label">ΒΡΑΒΕΙΑ</div>${S.awards.filter(a => a.teams.includes(S.me.id)).map(a => `<div style="margin-top:8px;color:var(--ye)">🏆 ${esc(a.title)}</div>`).join('') || '<div class="muted" style="margin-top:8px">Του χρόνου! 😉</div>'}</div>` : '');
+      break;
+    }
+    case 'item': m.innerHTML = (S.i === 0 && !S.revealed && (meT.joker === null || meT.joker === undefined) ? jokerCard(meT) : '') + itemUI(it) + peekCard(it, meT); bindItem(it); bindJoker(); bindPeek(it); break;
+  }
+}
+function boardMini() {
+  const b = S.board; if (!b) return '';
+  let h = '<div class="board">';
+  b.values.forEach((v, vi) => b.cats.forEach((c, ci) => { h += `<div class="${b.used.includes(ci + '-' + vi) ? 'u' : ''}">${v}</div>`; }));
+  return h + '</div>';
+}
+function head(it, extra) {
+  return `<div class="card"><div class="label" style="color:var(--rust)">${esc(S.round.title)}${S.round.type !== 'board' ? ` · ${S.i + 1}/${S.round.n}` : ''}</div>${extra || ''}</div>`;
+}
+function itemUI(it) {
+  const R = S.revealed; const mine = S.mine;
+  switch (it.type) {
+    case 'text': {
+      const q = `<div class="q" style="margin-top:6px">${esc(it.q)}</div>${it.img ? '<div class="muted" style="margin-top:6px;font-size:15px">📺 Κοιτάξτε τη φωτογραφία στην τηλεόραση</div>' : ''}`;
+      if (R) return head(it, q) + resultBox() + (mine ? `<div class="sent">Η απάντησή σας: <b>${esc(mine.v)}</b></div>` : '') + (it.a ? `<div class="card"><div class="label" style="color:var(--rust)">Σωστή απάντηση</div><div class="rt">${esc(it.a)}</div></div>` : '');
+      return head(it, q) + answerBox(mine, 'Στείλτε', true);
+    }
+    case 'clues': {
+      const bar = `<div class="clueno" style="margin-top:10px">${Array.from({ length: it.total }, (_, k) => `<i class="${k <= it.clue ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="q" style="margin-top:10px;font-size:18px">Στοιχείο ${it.clue + 1}: ${esc(it.clues[it.clue] || '')}</div>
+        <div class="muted" style="margin-top:6px;font-size:15px">Αν απαντήσετε τώρα: ${it.scale[it.clue] !== undefined ? it.scale[it.clue] : 1} πόντοι</div>`;
+      if (R) return head(it, `<div class="rt" style="margin-top:6px">${esc(it.a)}</div>`) + resultBox() + (mine ? `<div class="sent">Η απάντησή σας: <b>${esc(mine.v)}</b> (στοιχείο ${mine.clue + 1})</div>` : '');
+      if (mine) return head(it, bar) + `<div class="sent">Κλειδώσατε: <b>${esc(mine.v)}</b><br><span style="font-size:15px">στο στοιχείο ${mine.clue + 1}</span></div>`;
+      return head(it, bar) + answerBox(null, 'Κλείδωμα', false) + `<div class="muted" style="font-size:14px;text-align:center">Μόνο μία απάντηση! Όσο πιο νωρίς, τόσο περισσότεροι πόντοι.</div>`;
+    }
+    case 'ab': {
+      const sel = mine ? mine.v : null;
+      const c = (L, G, o) => `<button class="choice ${sel === L ? 'sel' : ''}" data-v="${L}" ${R ? 'disabled' : ''}><span class="L">${G}</span>${esc(o.label)}${R && o.info ? `<span style="font-size:18px;color:var(--rust)">${esc(o.info)}</span>` : ''}</button>`;
+      return head(it, `<div class="q" style="margin-top:6px">${esc(it.q)}</div>`) + `<div class="big2">${c('A', 'Α', it.A)}${c('B', 'Β', it.B)}</div>` + (R ? resultBox() : (sel ? `<div class="muted" style="text-align:center">Μπορείτε να αλλάξετε μέχρι να γίνει η αποκάλυψη.</div>` : ''));
+    }
+    case 'tf': {
+      const sel = mine ? mine.v : null;
+      return head(it, `<div class="q" style="margin-top:6px">${esc(it.q)}</div>`) + `<div class="big2"><button class="choice T ${sel === 'T' ? 'sel' : ''}" data-v="T" ${R ? 'disabled' : ''}>ΑΛΗΘΕΙΑ</button><button class="choice F ${sel === 'F' ? 'sel' : ''}" data-v="F" ${R ? 'disabled' : ''}>ΨΕΜΑ</button></div>` + (R ? resultBox() + (it.why ? `<div class="card" style="font-weight:700">${esc(it.why)}</div>` : '') : '');
+    }
+    case 'order': {
+      if (R) return head(it, `<div class="q" style="margin-top:6px">${esc(it.q)}</div>`) + resultBox() + `<div class="olist">${it.solution.map((x, k) => `<div class="oi on"><span class="no">${k + 1}</span><span style="flex:1">${esc(x.label)}</span><span style="font-size:15px;color:var(--rust)">${esc(x.info)}</span></div>`).join('')}</div>`;
+      if (mine && !editing) return head(it, `<div class="q" style="margin-top:6px">${esc(it.q)}</div>`) + `<div class="sent">Η σειρά σας στάλθηκε ✓</div><div class="olist">${mine.v.map((id, k) => `<div class="oi on"><span class="no">${k + 1}</span>${esc(it.items.find(x => x.id === id).label)}</div>`).join('')}</div><button class="btn sec" id="redo">Αλλαγή</button>`;
+      return head(it, `<div class="q" style="margin-top:6px">${esc(it.q)}</div><div class="muted" style="font-size:15px;margin-top:6px">Πατήστε με τη σωστή σειρά: πρώτο, δεύτερο, …</div>`) +
+        `<div class="olist">${it.items.map(x => { const p = orderPick.indexOf(x.id); return `<button class="oi ${p >= 0 ? 'on' : ''}" data-id="${x.id}"><span class="no">${p >= 0 ? p + 1 : ''}</span>${esc(x.label)}</button>`; }).join('')}</div>
+        <div class="big2"><button class="btn sec" id="clr">Από την αρχή</button><button class="btn" id="send" ${orderPick.length === it.items.length ? '' : 'disabled'}>Στείλτε</button></div>`;
+    }
+    case 'confidence': {
+      const vals = it.values;
+      if (!confPts) confPts = mine ? mine.v.pts.slice() : it.qs.map(() => null);
+      const ansV = (k) => drafts['c' + k] !== undefined ? drafts['c' + k] : (mine ? mine.v.answers[k] : '');
+      if (R) return head(it, `<div class="rt" style="margin-top:6px">${esc(it.cat)}</div>`) + resultBox() + `<div class="card">${it.qs.map((q, k) => `<div style="padding:8px 0;border-top:${k ? '2px dashed rgba(94,240,255,.25)' : '0'}"><div class="muted" style="font-size:15px">${k + 1}. ${esc(q)}</div><div style="color:var(--gr)">${esc(it.as[k])}</div>${mine ? `<div style="font-size:15px">Εσείς: ${esc(mine.v.answers[k] || '–')} · <span style="color:var(--ye)">${mine.v.pts[k]} π.</span></div>` : ''}</div>`).join('')}</div>`;
+      return head(it, `<div class="rt" style="margin-top:6px">${esc(it.cat)}</div><div class="muted" style="font-size:15px;margin-top:6px">Μοιράστε 1, 2, 3, 4 πόντους, τον καθένα μία φορά. 4 = πιο σίγουροι.</div>`) +
+        it.qs.map((q, k) => `<div class="card"><div class="q" style="font-size:18px">${k + 1}. ${esc(q)}</div><div style="height:10px"></div>
+          <input type="text" id="c${k}" maxlength="80" placeholder="Απάντηση…" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(ansV(k))}">
+          <div class="pts" data-k="${k}" style="display:grid;grid-template-columns:repeat(${vals.length},1fr);gap:8px;margin-top:12px">${vals.map(v => `<button class="btn sec pv ${confPts[k] === v ? 'on' : ''}" data-k="${k}" data-v="${v}" style="padding:12px 0;font-size:14px">${v}</button>`).join('')}</div></div>`).join('') +
+        `<div style="padding:0 6px"><button class="btn" id="send">${mine ? 'Αλλαγή & αποστολή' : 'Στείλτε'}</button><div class="err" id="err" style="margin-top:8px"></div></div>` +
+        (mine ? `<div class="sent">Στάλθηκε ✓ Μπορείτε να αλλάξετε μέχρι την αποκάλυψη.</div>` : '');
+    }
+    case 'mashup': {
+      const val = (k, f) => drafts['m' + k + f] !== undefined ? drafts['m' + k + f] : (mine ? (mine.v.songs[k] || {})[f] || '' : '');
+      if (R) return head(it, `<div class="rt" style="margin-top:6px">${esc(it.q)}</div>`) + resultBox() + `<div class="card">${it.songs.map((x, k) => `<div style="padding:6px 0"><span style="color:var(--ye)">${k + 1}.</span> ${esc(x.t)} <span style="color:var(--cy)">· ${esc(x.i)}</span></div>`).join('')}</div>` + (mine ? `<div class="sent">Εσείς: ${mine.v.songs.map(x => esc((x.t || '–') + ' · ' + (x.i || '–'))).join('<br>')}</div>` : '');
+      return head(it, `<div class="rt" style="margin-top:6px">${esc(it.q)}</div><div class="muted" style="font-size:15px;margin-top:6px">Γράψτε όλα τα τραγούδια. 1 πόντος για τον τίτλο, 1 για τον ερμηνευτή.</div>`) +
+        Array.from({ length: it.n }, (_, k) => `<div class="card"><div class="label">ΤΡΑΓΟΥΔΙ ${k + 1}</div><div style="height:8px"></div>
+          <input type="text" id="m${k}t" maxlength="60" placeholder="Τίτλος" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(val(k, 't'))}"><div style="height:10px"></div>
+          <input type="text" id="m${k}i" maxlength="60" placeholder="Ερμηνευτής" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(val(k, 'i'))}"></div>`).join('') +
+        `<div style="padding:0 6px"><button class="btn" id="send">${mine ? 'Αλλαγή & αποστολή' : 'Στείλτε'}</button><div class="err" id="err" style="margin-top:8px"></div></div>` +
+        (mine ? `<div class="sent">Στάλθηκε ✓ Μπορείτε να αλλάξετε μέχρι την αποκάλυψη.</div>` : '');
+    }
+    case 'buzz': case 'board': {
+      const active = S.buzz.queue.filter(id => !S.buzz.out.includes(id));
+      const out = S.buzz.out.includes(S.me.id); const pos = active.indexOf(S.me.id);
+      let stat = '', cls = '', dis = false;
+      if (S.buzz.winner === S.me.id) { stat = '✓ Σωστό!'; cls = 'first'; dis = true; }
+      else if (S.buzz.winner || R) { stat = S.buzz.winner ? 'Η ερώτηση κρίθηκε.' : ''; dis = true; }
+      else if (out) { stat = 'Λάθος, περιμένετε την επόμενη.'; dis = true; }
+      else if (pos === 0) { stat = 'Πρώτοι! Απαντήστε δυνατά!'; cls = 'first'; dis = true; }
+      else if (pos > 0) { stat = `Είστε ${pos + 1}οι στη σειρά`; dis = true; }
+      else if ((S.cycleUsed || []).includes(S.me.id)) { stat = 'Παίξατε ήδη σε αυτόν τον γύρο. Περιμένετε να παίξουν όλες οι ομάδες.'; dis = true; }
+      else if (!S.buzz.open) { stat = 'Ο buzzer είναι κλειστός'; dis = true; }
+      const sub = it.type === 'board' ? `<div class="q" style="margin-top:6px">${esc(it.cat)} · ${it.value} πόντ.</div><div class="q" style="margin-top:6px;font-size:18px;font-weight:700">${esc(it.q)}</div>` : `<div class="q" style="margin-top:6px">${esc(it.q)}</div>`;
+      return head(it, sub + (R && it.a ? `<div class="rt" style="margin-top:8px;color:var(--rust)">${esc(it.a)}</div>` : '')) + `<div class="buzzwrap"><button class="buzzer ${cls}" id="bz" ${dis ? 'disabled' : ''}>BUZZ!</button><div class="bstat">${esc(stat)}</div></div>`;
+    }
+  }
+  return waiting('…');
+}
+function answerBox(mine, label, canChange) {
+  return `<div class="card"><input type="text" id="ans" maxlength="80" placeholder="Η απάντησή σας…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" value="${esc(draft)}">
+    <div style="height:12px"></div><button class="btn" id="send">${label}</button><div class="err" id="err" style="color:var(--rust);margin-top:6px"></div></div>` +
+    (mine ? `<div class="sent">Στάλθηκε: <b>${esc(mine.v)}</b>${canChange ? '<br><span style="font-size:15px">Μπορείτε να την αλλάξετε μέχρι την αποκάλυψη.</span>' : ''}</div>` : '');
+}
+function jokerCard(meT) {
+  if (meT.joker !== null && meT.joker !== undefined) {
+    return meT.joker === S.r ? `<div class="sent" style="box-shadow:0 0 0 3px var(--ye);text-align:center">🃏 <b style="color:var(--ye)">ΤΖΟΚΕΡ ΕΝΕΡΓΟΣ</b><br>Διπλοί πόντοι σε αυτόν τον γύρο!</div>` : '';
+  }
+  return `<div class="card jk"><div class="label">ΤΖΟΚΕΡ · ΜΙΑ ΦΟΡΑ ΣΤΟ ΠΑΙΧΝΙΔΙ</div><div class="muted" style="font-size:15px;margin:6px 0 12px">Διπλοί πόντοι σε αυτόν τον γύρο.</div><button class="btn ${jokerArm ? '' : 'sec'}" id="jkb">${jokerArm ? 'ΣΙΓΟΥΡΑ; ΠΑΤΗΣΤΕ ΞΑΝΑ!' : 'ΠΑΙΖΟΥΜΕ ΤΟΝ ΤΖΟΚΕΡ!'}</button></div>`;
+}
+function bindJoker() {
+  const b = $('jkb'); if (!b) return;
+  b.onclick = async () => {
+    if (!jokerArm) { jokerArm = true; lastKey = ''; render(); setTimeout(() => { if (jokerArm) { jokerArm = false; lastKey = ''; render(); } }, 4000); return; }
+    jokerArm = false; const r = await api('/api/joker', { team: ME.team, token: ME.token });
+    if (!r.ok) alertBox(r.error === 'used' ? 'Ο Τζόκερ έχει ήδη παιχτεί.' : (r.error || 'Δεν έγινε.'));
+    if (navigator.vibrate) navigator.vibrate([60, 40, 60]); lastKey = ''; render();
+  };
+}
+function alertBox(t) { const d = document.createElement('div'); d.id = 'conn'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
+const PEEKABLE = ['text', 'clues', 'ab', 'tf', 'order', 'confidence', 'mashup'];
+function peekCard(it, meT) {
+  if (!PEEKABLE.includes(it.type)) return '';
+  if (peekRes) return `<div class="card pk"><div class="label">Η ΟΜΑΔΑ ${esc(caps(peekRes.target))} ΑΠΑΝΤΗΣΕ:</div><div style="white-space:pre-line;margin-top:8px;color:var(--gr)">${esc(peekRes.shown)}</div></div>`;
+  if (meT.peek || S.revealed) return '';
+  const others = S.teams.filter(t => t.id !== S.me.id && S.answered.includes(t.id));
+  return `<details class="card pk" ${peekOpen ? 'open' : ''}><summary class="label" style="cursor:pointer">► ΚΡΥΦΟΚΟΙΤΑΓΜΑ · ΜΙΑ ΦΟΡΑ ΣΤΟ ΠΑΙΧΝΙΔΙ</summary><div class="muted" style="font-size:15px;margin:8px 0 10px">Δείτε την απάντηση μιας ομάδας. Η τηλεόραση θα το δείξει σε όλους!</div>
+    ${others.length ? others.map(t => `<button class="btn sec pkb" data-t="${t.id}" style="margin-top:8px;display:flex;align-items:center;gap:10px;justify-content:center">${t.avatar ? GN.sprite(t.avatar, 24) : ''}${esc(t.name)}</button>`).join('') : '<div class="muted" style="font-size:15px">Καμία ομάδα δεν έχει απαντήσει ακόμα.</div>'}</details>`;
+}
+function bindPeek(it) {
+  const d = document.querySelector('details.pk'); if (d) d.ontoggle = () => peekOpen = d.open;
+  document.querySelectorAll('.pkb').forEach(b => b.onclick = async () => {
+    const r = await api('/api/peek', { team: ME.team, token: ME.token, target: b.dataset.t });
+    if (!r.ok) { alertBox(r.error === 'used' ? 'Έχετε ήδη κρυφοκοιτάξει.' : (r.error || 'Δεν έγινε.')); return; }
+    peekRes = { target: r.target, shown: r.shown }; if (navigator.vibrate) navigator.vibrate(40); lastKey = ''; render();
+  });
+}
+const caps = (s) => String(s || '').toLocaleUpperCase('el').normalize('NFD').replace(/([\u0370-\u03ff])[\u0301\u0342\u0313\u0314]+/g, '$1').normalize('NFC');
+function bindItem(it) {
+  if (it.type === 'confidence' && !S.revealed) {
+    const vals = it.values;
+    it.qs.forEach((q, k) => { const el = $('c' + k); if (el) el.oninput = () => drafts['c' + k] = el.value; });
+    const paint = () => document.querySelectorAll('.pv').forEach(b => b.classList.toggle('on', confPts[+b.dataset.k] === +b.dataset.v));
+    document.querySelectorAll('.pv').forEach(b => b.onclick = () => {
+      const k = +b.dataset.k, v = +b.dataset.v; const other = confPts.indexOf(v);
+      if (other >= 0 && other !== k) confPts[other] = confPts[k]; confPts[k] = v; paint(); if (navigator.vibrate) navigator.vibrate(15);
+    });
+    $('send').onclick = async () => {
+      if (confPts.some(x => x === null)) { $('err').textContent = 'Δώστε σε κάθε ερώτηση πόντους (1–4).'; return; }
+      const answers = it.qs.map((q, k) => ($('c' + k).value || '').trim());
+      $('send').disabled = true;
+      const r = await api('/api/answer', { team: ME.team, token: ME.token, value: { answers, pts: confPts } });
+      $('send').disabled = false;
+      if (!r.ok) { $('err').textContent = r.error || 'Δεν στάλθηκε.'; return; }
+      drafts = {}; document.activeElement && document.activeElement.blur(); lastKey = ''; render(); if (navigator.vibrate) navigator.vibrate(40);
+    };
+    return;
+  }
+  if (it.type === 'mashup' && !S.revealed) {
+    for (let k = 0; k < it.n; k++) for (const f of ['t', 'i']) { const el = $('m' + k + f); if (el) el.oninput = () => drafts['m' + k + f] = el.value; }
+    $('send').onclick = async () => {
+      const songs = Array.from({ length: it.n }, (_, k) => ({ t: $('m' + k + 't').value.trim(), i: $('m' + k + 'i').value.trim() }));
+      if (!songs.some(x => x.t || x.i)) { $('err').textContent = 'Γράψτε τουλάχιστον ένα τραγούδι.'; return; }
+      $('send').disabled = true;
+      const r = await api('/api/answer', { team: ME.team, token: ME.token, value: { songs } });
+      $('send').disabled = false;
+      if (!r.ok) { $('err').textContent = r.error || 'Δεν στάλθηκε.'; return; }
+      drafts = {}; document.activeElement && document.activeElement.blur(); lastKey = ''; render(); if (navigator.vibrate) navigator.vibrate(40);
+    };
+    return;
+  }
+  const send = $('send'); const ans = $('ans');
+  if (ans) {
+    ans.oninput = () => draft = ans.value;
+    const go = async () => {
+      const v = ans.value.trim(); if (!v) return;
+      send.disabled = true;
+      const r = await api('/api/answer', { team: ME.team, token: ME.token, value: v });
+      send.disabled = false;
+      if (!r.ok) { $('err').textContent = r.error || 'Δεν στάλθηκε.'; return; }
+      draft = ''; ans.blur(); if (navigator.vibrate) navigator.vibrate(40);
+    };
+    send.onclick = go; ans.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  }
+  document.querySelectorAll('.choice[data-v]').forEach(b => b.onclick = async () => {
+    document.querySelectorAll('.choice').forEach(x => x.classList.toggle('sel', x === b));
+    if (navigator.vibrate) navigator.vibrate(30);
+    await api('/api/answer', { team: ME.team, token: ME.token, value: b.dataset.v });
+  });
+  if (it.type === 'order') {
+    document.querySelectorAll('.oi[data-id]').forEach(b => b.onclick = () => {
+      const id = +b.dataset.id; const p = orderPick.indexOf(id);
+      if (p >= 0) orderPick = orderPick.slice(0, p); else orderPick.push(id);
+      editing = true; lastKey = ''; render();
+    });
+    const clr = $('clr'); if (clr) clr.onclick = () => { orderPick = []; editing = true; lastKey = ''; render(); };
+    const redo = $('redo'); if (redo) redo.onclick = () => { orderPick = []; editing = true; lastKey = ''; render(); };
+    if (send) send.onclick = async () => {
+      send.disabled = true;
+      const r = await api('/api/answer', { team: ME.team, token: ME.token, value: orderPick });
+      if (r.ok) { editing = false; lastKey = ''; render(); if (navigator.vibrate) navigator.vibrate(40); } else send.disabled = false;
+    };
+  }
+  const bz = $('bz');
+  if (bz) {
+    const press = async (e) => {
+      e.preventDefault(); if (bz.disabled) return;
+      bz.classList.add('down'); if (navigator.vibrate) navigator.vibrate(80);
+      bz.disabled = true;
+      await api('/api/buzz', { team: ME.team, token: ME.token });
+      setTimeout(() => bz.classList.remove('down'), 120);
+    };
+    bz.addEventListener('pointerdown', press);
+  }
+}
+startConn();
+</script>
+</body>
+</html>

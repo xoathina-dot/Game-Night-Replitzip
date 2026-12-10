@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Night · Start</title>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/arcade-fonts.css">
+<style>
+body{min-height:100vh;font-family:"M PLUS Rounded 1c",sans-serif;background:#0a0e33;background-image:radial-gradient(#fff 1.5px,transparent 2px),radial-gradient(#5ef0ff 1.5px,transparent 2px);background-size:120px 90px,170px 140px;background-position:0 0,50px 40px;display:flex;align-items:center;justify-content:center;padding:30px}
+.box{max-width:1000px;width:100%}
+h1{font-family:"Press Start 2P",monospace;font-weight:400;font-size:64px;margin:0 0 16px;text-align:center;color:#fff;text-shadow:6px 6px 0 #ff3d81,12px 12px 0 #3a0a4a}
+.sub{text-align:center;font-family:"Press Start 2P",monospace;color:#ffd500;font-size:16px;margin:20px 0 40px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.card{background:#141a6b;color:#fff;padding:24px;box-shadow:0 0 0 5px #fff,0 0 0 10px #0f1452,0 0 0 15px #5ef0ff;margin:15px}
+.card h2{margin:0 0 14px;font-family:"Press Start 2P",monospace;font-weight:400;font-size:15px;line-height:1.6;color:#ffd500}
+.card p{margin:0 0 14px;font-weight:700;line-height:1.45;font-size:16px}
+.card img{width:220px;height:220px;display:block;margin:6px auto 10px}
+.url{font-weight:800;color:#5ef0ff;text-align:center;word-break:break-all}
+.pin{font-family:"Press Start 2P",monospace;font-size:36px;letter-spacing:.2em;text-align:center;color:#3dff7a}
+a.btn{display:block;text-align:center;text-decoration:none;font-family:"Press Start 2P",monospace;font-size:16px;padding:20px;background:#ffd500;color:#000;box-shadow:inset -6px -6px 0 #c98b00,inset 6px 6px 0 #fff3a0;margin-top:8px}
+ol{margin:0;padding-left:20px;font-weight:700;line-height:1.6}
+.full{grid-column:1/-1}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>GAME NIGHT</h1>
+  <div class="sub" id="sub">Der Server läuft. So geht's los:</div>
+  <div class="grid">
+    <div class="card">
+      <h2>1 · Bühne auf den Fernseher</h2>
+      <p>Laptop per HDMI an den Fernseher, dann die Bühne öffnen und das Fenster auf den Fernseher ziehen. Ein Klick schaltet Ton und Vollbild ein. Diese Startseite nicht teilen, sie enthält die PIN.</p>
+      <a class="btn" href="/screen" target="_blank">▶ Bühne öffnen</a>
+    </div>
+    <div class="card">
+      <h2>2 · Moderation auf dein Handy</h2>
+      <p>Diesen Code nur mit deinem Handy scannen. Er enthält die PIN.</p>
+      <img id="hq" alt="">
+      <div class="pin" id="pin">····</div>
+    </div>
+    <div class="card full">
+      <h2>3 · Teams spielen mit</h2>
+      <ol>
+        <li>Lokal: alle Handys im selben WLAN wie der Laptop. Online: jedes Netz geht.</li>
+        <li>Jedes Team scannt den QR-Code auf dem Fernseher und gibt einen Namen ein.</li>
+        <li>Fertig. Kein Login, keine App.</li>
+      </ol>
+      <p style="margin-top:12px">Teams-Link zum Abtippen: <span class="url" id="play"></span></p>
+    </div>
+    <div class="card full">
+      <h2>4 · Nach dem Spiel</h2>
+      <p>Urkunden für alle Teams mit Platz, Punkten und Auszeichnungen. Zum Drucken oder als PDF speichern.</p>
+      <a class="btn" href="/urkunde" target="_blank">🏆 Urkunden öffnen</a>
+    </div>
+  </div>
+</div>
+<script>
+const PQ = new URLSearchParams(location.search).get('pin');
+const sfx = PQ ? '?pin=' + encodeURIComponent(PQ) : '';
+document.getElementById('hq').src = '/qr/host.svg' + sfx;
+fetch('/api/info' + sfx).then(r => r.json()).then(i => {
+  document.getElementById('pin').textContent = i.pin; document.getElementById('play').textContent = i.play;
+  if (i.online) document.getElementById('sub').textContent = 'Online-Modus: funktioniert mit jedem Gerät und jedem Netz.';
+});
+</script>
+</body>
+</html>
