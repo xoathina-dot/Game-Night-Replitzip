@@ -101,7 +101,6 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
 .press{font-family:var(--px);font-size:30px;color:var(--cyan);margin-top:60px}
 .qrwin{padding:34px;text-align:center}
 .qrwin img{width:420px;height:420px;display:block;margin:18px auto 20px;image-rendering:pixelated;box-shadow:0 0 0 8px #fff}
-.qrwin .u{font-family:var(--rd);font-weight:800;font-size:24px;color:var(--cyan);word-break:break-all}
 .mini{position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:18px;padding:12px 18px 12px 12px;font-family:var(--px);font-size:16px;line-height:1.7;color:var(--yellow)}
 .mini img{width:118px;height:118px;image-rendering:pixelated}
 
@@ -486,7 +485,8 @@ function resultsHtml() {
     return `<div class="res ${ok ? 'ok' : 'no'}" ${d}><span class="n">${esc(t.name)}</span>${v !== '' && v !== null ? `<span class="v">${esc(v)}${ex}</span>` : ''}<span class="p">${ptxt}</span></div>`;
   }).join('');
 }
-function qrMini() { return `<div class="win mini"><img src="/qr/play.svg" alt=""><div>ΝΕΑ ΟΜΑΔΑ;<br>ΣΚΑΝΑΡΕΤΕ!</div></div>`; }
+function playerQrSrc() { return `/qr/play.svg?fresh=${Date.now()}`; }
+function qrMini() { return `<div class="win mini"><img src="${playerQrSrc()}" alt=""><div>ΝΕΑ ΟΜΑΔΑ;<br>ΣΚΑΝΑΡΕΤΕ!</div></div>`; }
 function itemId() { const it = S.item || {}; return [S.phase, S.r, S.i, it.cat, it.value].join('|'); }
 function viewKey() { const it = S.item || {}; return [itemId(), S.revealed, it.clue, S.board ? S.board.used.join(',') : '', S.phase === 'lobby' ? S.teams.length : '', S.phase === 'awards' ? S.awardStep : ''].join('|'); }
 
@@ -510,7 +510,7 @@ function renderMain() {
     case 'lobby':
       m.innerHTML = `${garland()}<div class="lobby"><div class="left">${xmasTree()}<div class="biglogo rainbow">${esc(caps(S.title))}</div><div class="lsub">${esc(caps(S.subtitle || ''))}</div>
         <div class="press blink">${S.teams.length ? `${S.teams.length} ${S.teams.length === 1 ? 'ΟΜΑΔΑ' : 'ΟΜΑΔΕΣ'} · ΕΤΟΙΜΟΙ;` : 'ΣΚΑΝΑΡΕΤΕ ΓΙΑ ΝΑ ΠΑΙΞΕΤΕ ►'}</div></div>
-        <div class="win y qrwin"><div class="lab">ΠΑΙΞΤΕ ΜΕ ΤΟ ΚΙΝΗΤΟ</div><img src="/qr/play.svg" alt=""><div class="u">${esc(S.joinUrl)}</div></div></div>`;
+        <div class="win y qrwin"><div class="lab">ΠΑΙΞΤΕ ΜΕ ΤΟ ΚΙΝΗΤΟ</div><img src="${playerQrSrc()}" alt="QR-Code zum Beitreten"></div></div>`;
       break;
     case 'intro':
       m.innerHTML = `<div class="intro on-in"><div class="rn">ROUND ${S.r + 1}</div><div class="tt">${esc(caps(S.round.title))}</div><div class="rules">${esc(S.round.rules)}</div><div class="ready blink">READY?</div></div>${qrMini()}`;
