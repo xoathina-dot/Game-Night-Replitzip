@@ -145,21 +145,55 @@ function curItem() {
     const cat = rd.categories[S.cell.c];
     return cat && cat.items[S.cell.v];
   }
+  if (rd.pick) { const k = pickOrder()[S.i]; return k === undefined ? null : rd.items[k]; }
   return rd.items[S.i];
 }
+// ---------- Kategorie wählen (Runde mit pick: true) ----------
+function pickOrder() { S.order = S.order || {}; return (S.order[S.r] = S.order[S.r] || []); }
+function pickRemaining() { const rd = round(); const o = pickOrder(); return rd.items.map((x, k) => k).filter(k => !o.includes(k)); }
+function chooser() {
+  const tv = teamsView(); if (!tv.length) return null;
+  S.pickCount = S.pickCount || {};
+  const min = Math.min(...tv.map(t => t.score));
+  const low = tv.filter(t => t.score === min).sort((a, b) => (S.pickCount[a.id] || 0) - (S.pickCount[b.id] || 0));
+  return low[0].id;
+}
+function goItem(i) { // in Wahl-Runden erst wählen lassen
+  const rd = round();
+  if (!rd || !rd.pick) return enter('item', S.r, i);
+  const o = pickOrder();
+  if (o[i] !== undefined) return enter('item', S.r, i);
+  const rest = pickRemaining();
+  if (rest.length <= 1) { o[i] = rest[0]; return enter('item', S.r, i); }
+  S.i = i; S.picker = chooser(); enter('catpick', S.r, i); fx('whoosh');
+}
+function doPick(k, byTeam) {
+  const rd = round(); if (S.phase !== 'catpick' || !rd || !rd.pick) return false;
+  const rest = pickRemaining(); if (k === undefined || k === null) k = rest[Math.floor(Math.random() * rest.length)];
+  if (!rest.includes(k)) return false;
+  pickOrder()[S.i] = k;
+  if (byTeam) { S.pickCount = S.pickCount || {}; S.pickCount[byTeam] = (S.pickCount[byTeam] || 0) + 1; }
+  S.lastPick = { team: byTeam || null, name: rd.items[k].name, n: Date.now() };
+  enter('item', S.r, S.i); return true;
+}
 function teamById(id) { return S.teams.find(t => t.id === id); }
+// Faktor für einen Ledger-Eintrag: Joker ×2, "Letzte Chance"-Runde (double: true) ×2
+function mult(t, k) {
+  const r = parseInt(k, 10); let f = 1;
+  if (t && t.joker !== undefined && t.joker !== null && r === t.joker) f *= 2;
+  if (Number.isFinite(r) && QUIZ.rounds[r] && QUIZ.rounds[r].double && !(S.finaleOn && r >= QUIZ.rounds.length)) f *= 2;
+  return f;
+}
 function scoreOf(id) {
   const l = S.ledger[id] || {}; const t = teamById(id);
-  const jr = t && t.joker !== undefined && t.joker !== null ? t.joker + ':' : null;
   let sum = 0;
-  for (const [k, v] of Object.entries(l)) sum += (Number(v) || 0) * (jr && k.startsWith(jr) ? 2 : 1);
+  for (const [k, v] of Object.entries(l)) sum += (Number(v) || 0) * mult(t, k);
   return sum;
 }
 function roundPoints(id, pred) {
   const l = S.ledger[id] || {}; const t = teamById(id);
-  const jr = t && t.joker !== undefined && t.joker !== null ? t.joker + ':' : null;
   let sum = 0;
-  for (const [k, v] of Object.entries(l)) { if (k === 'manual') continue; const r = parseInt(k, 10); if (!pred(r)) continue; sum += (Number(v) || 0) * (jr && k.startsWith(jr) ? 2 : 1); }
+  for (const [k, v] of Object.entries(l)) { if (k === 'manual') continue; const r = parseInt(k, 10); if (!pred(r)) continue; sum += (Number(v) || 0) * mult(t, k); }
   return sum;
 }
 // ---------- Auszeichnungen ----------
@@ -370,10 +404,10 @@ function next() {
   const rd = round(); const n = ROUNDS().length;
   switch (S.phase) {
     case 'lobby': return enter('intro', 0, 0);
-    case 'intro': return rd.type === 'board' ? enter('board') : enter('item', S.r, 0);
+    case 'intro': return rd.type === 'board' ? enter('board') : goItem(0);
     case 'item':
       if (rd.type === 'board') { if (S.cell) S.used[`${S.r}:${S.cell.c}-${S.cell.v}`] = true; return enter('board'); }
-      if (S.i < rd.items.length - 1) return enter('item', S.r, S.i + 1);
+      if (S.i < rd.items.length - 1) return goItem(S.i + 1);
       if (rd.isFinale) return enter('champion');
       return enter('scores');
     case 'board': return enter('scores');
@@ -381,6 +415,7 @@ function next() {
     case 'awards': { const nA = computeAwards().length; if (S.awardStep < nA) { S.awardStep++; fx('reveal'); return; } return enter('final'); }
     case 'final': return;
     case 'champion': return;
+    case 'catpick': doPick(null, null); return;
   }
 }
 function prev() {
@@ -397,6 +432,7 @@ function prev() {
     case 'awards': if (S.awardStep > 0) { S.awardStep--; return; } S.r = n - 1; return enter('scores');
     case 'final': S.awardStep = computeAwards().length; return enter('awards');
     case 'champion': return enter('item', S.r, rd.items.length - 1);
+    case 'catpick': return S.i === 0 ? enter('intro') : enter('item', S.r, S.i - 1);
   }
 }
 
@@ -418,7 +454,7 @@ function hostAction(b) {
       S.r = r; S.cell = null; enter('intro', r, 0); break;
     }
     case 'item': { // direkt zu einer Frage der aktuellen Runde
-      if (rd && rd.items) enter('item', S.r, Math.max(0, Math.min(rd.items.length - 1, b.i | 0))); break;
+      if (rd && rd.items) goItem(Math.max(0, Math.min(rd.items.length - 1, b.i | 0))); break;
     }
     case 'lobby': enter('lobby'); break;
     case 'final': enter('final'); break;
@@ -532,6 +568,7 @@ function hostAction(b) {
       }
       fx('join'); break;
     }
+    case 'catPick': doPick(b.k === undefined || b.k === null ? null : b.k | 0, null); break;
     case 'finaleStart': {
       if (!QUIZ.finale || S.finaleOn) break;
       const tv = teamsView(); const max = Math.max(...tv.map(t => t.score));
@@ -629,13 +666,16 @@ function baseView() {
     seq: S.seq, now: Date.now(),
     title: QUIZ.title, subtitle: QUIZ.subtitle, joinUrl: BASE + '/play',
     phase: S.phase, r: S.r, i: S.i, nRounds: ROUNDS().length,
-    round: rd ? { finale: !!rd.isFinale, title: rd.title, type: rd.type, rules: rd.rules || '', n: rd.items ? rd.items.length : (rd.categories ? rd.categories.length * rd.values.length : 0) } : null,
+    round: rd ? { double: !!rd.double, pick: !!rd.pick, finale: !!rd.isFinale, title: rd.title, type: rd.type, rules: rd.rules || '', n: rd.items ? rd.items.length : (rd.categories ? rd.categories.length * rd.values.length : 0) } : null,
     revealed: S.revealed, teams: teamsView(), answered: Object.keys(ans),
     buzz: { open: S.buzz.open, queue: S.buzz.queue, out: S.buzz.out, winner: S.buzz.winner, wrong: S.buzz.wrong },
     timer: S.timer, overlay: S.overlay, audio: S.audio, fx: S.fx,
     cycleUsed: (rd && rd.buzzCycle && S.cycle.r === S.r) ? S.cycle.used : [],
     lastJoker: S.lastJoker, lastPeek: S.lastPeek,
     finale: S.finaleOn ? { for: S.finaleFor || [] } : null, hasFinale: !!QUIZ.finale,
+    catpick: (S.phase === 'catpick' && rd && rd.pick) ? { picker: S.picker, pos: S.i, n: rd.items.length,
+      options: rd.items.map((x, k) => ({ k, name: x.name, used: pickOrder().includes(k) })) } : null,
+    lastPick: S.lastPick || null,
     awards: (S.phase === 'awards' || S.phase === 'final') ? computeAwards() : null, awardStep: S.awardStep,
     item: S.phase === 'item' ? itemView(false) : null,
     board: (S.phase === 'board' || (S.phase === 'item' && rd && rd.type === 'board')) ? boardView() : null
@@ -678,7 +718,9 @@ function hostView() {
     return { id: t.id, v: a ? a.v : null, clue: a ? a.clue : null, auto, mark: marks[t.id] === undefined ? null : marks[t.id], pts: pts === undefined ? null : pts };
   });
   v.rounds = ROUNDS().map((r, k) => ({ k, title: r.title, type: r.type, n: r.items ? r.items.length : null }));
-  if (rd && rd.items) v.itemTitles = rd.items.map((x, k) => (x.q || x.name || x.A || x.a || ('#' + (k + 1))).toString().slice(0, 60));
+  if (rd && rd.items) v.itemTitles = rd.pick
+    ? rd.items.map((x, k) => { const j = pickOrder()[k]; return j === undefined ? '(noch nicht gewählt)' : rd.items[j].name; })
+    : rd.items.map((x, k) => (x.q || x.name || x.A || x.a || ('#' + (k + 1))).toString().slice(0, 60));
   v.played = Object.keys(S.answers).concat(Object.keys(S.marks));
   return v;
 }
@@ -717,6 +759,7 @@ setInterval(() => {
   for (const t of bots) {
     const auth = { team: t.id, token: t.token };
     if (S.phase === 'intro' && (t.joker === undefined || t.joker === null) && Math.random() < .03) { botPost('/api/joker', auth); continue; }
+    if (S.phase === 'catpick' && S.picker === t.id && Math.random() < .15) { const rest = pickRemaining(); botPost('/api/catpick', Object.assign({ k: rnd(rest) }, auth)); continue; }
     if (S.phase !== 'item' || !rd || !it || S.revealed) continue;
     if (isBuzz(rd)) {
       if (S.buzz.open && !S.buzz.queue.includes(t.id) && !S.buzz.out.includes(t.id) && !(rd.buzzCycle && S.cycle.used.includes(t.id)) && Math.random() < (rd.type === 'clues' ? .015 + .025 * S.clue : .08)) botPost('/api/buzz', auth);
@@ -887,6 +930,14 @@ const server = http.createServer(async (req, res) => {
       }
       broadcast();
       return json(res, 200, { team: t.id, token: t.token, name: t.name, color: t.color });
+    }
+    if (req.method === 'POST' && p === '/api/catpick') {
+      const b = await body(req);
+      const t = S.teams.find(x => x.id === b.team && x.token === b.token);
+      if (!t) return json(res, 401, { error: 'team' });
+      if (S.phase !== 'catpick' || S.picker !== t.id) return json(res, 409, { error: 'Δεν είναι η σειρά σας.' });
+      if (!doPick(b.k | 0, t.id)) return json(res, 409, { error: 'Αυτή η κατηγορία δεν είναι διαθέσιμη.' });
+      broadcast(); return json(res, 200, { ok: true });
     }
     if (req.method === 'POST' && (p === '/api/joker' || p === '/api/peek')) {
       const b = await body(req);

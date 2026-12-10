@@ -109,7 +109,7 @@ const normW = (w) => String(w || '').toLowerCase().normalize('NFD').replace(/[\u
 const wordsOf = (t) => String(t || '').split(/\s+/).map(normW).filter(Boolean);
 function autoWords(lyrics, typed) { const a = wordsOf(lyrics), b = wordsOf(typed); let n = 0; while (n < a.length && n < b.length && a[n] === b[n]) n++; return n; }
 const TYPE = { estimate: 'Schätzfrage', confidence: 'Einsatz 1–4', mashup: 'Songs aufschreiben',  text: 'Antwort tippen', ab: 'A oder B', tf: 'Wahr/Falsch', order: 'Reihenfolge', clues: 'Hinweise', buzz: 'Buzzer', board: 'Kouizerolas-Tafel' };
-const PHASE = { champion: 'Sieger-Reveal', awards: 'Auszeichnungen', lobby: 'Lobby', intro: 'Rundentitel', item: 'Frage', board: 'Tafel', scores: 'Punktestand', final: 'Finale' };
+const PHASE = { catpick: 'Kategorie-Wahl', champion: 'Sieger-Reveal', awards: 'Auszeichnungen', lobby: 'Lobby', intro: 'Rundentitel', item: 'Frage', board: 'Tafel', scores: 'Punktestand', final: 'Finale' };
 
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 async function act(action, extra) {
@@ -155,8 +155,13 @@ function render() {
   const openTools = document.querySelector('details[open]') ? true : false;
   let h = '';
   if (S.phase === 'lobby') h += lobbyCard();
-  if (S.phase === 'intro') h += `<section><h3>Auf der Bühne</h3><div class="card"><div class="q">${esc(rd.title)}</div><div class="muted" style="margin-top:6px">${esc(rd.rules)}</div><div style="margin-top:8px"><span class="pill">${TYPE[rd.type]}</span>${rd.n ? `<span class="pill">${rd.n} ${rd.type === 'board' ? 'Felder' : 'Fragen'}</span>` : ''}</div></div></section>`;
+  if (S.phase === 'intro') h += `<section><h3>Auf der Bühne</h3><div class="card"><div class="q">${esc(rd.title)}</div><div class="muted" style="margin-top:6px">${esc(rd.rules)}</div><div style="margin-top:8px"><span class="pill">${TYPE[rd.type]}</span>${rd.double ? '<span class="pill" style="background:#ff3d81;color:#000">Letzte Chance ×2</span>' : ''}${rd.pick ? '<span class="pill">Letzte wählen Kategorie</span>' : ''}${rd.n ? `<span class="pill">${rd.n} ${rd.type === 'board' ? 'Felder' : 'Fragen'}</span>` : ''}</div></div></section>`;
   if (S.phase === 'board') h += boardCard();
+  if (S.phase === 'catpick' && S.catpick) {
+    const cp = S.catpick; const t = tm()[cp.picker];
+    h += `<section><h3>Kategorie ${cp.pos + 1}/${cp.n} wählen</h3><div class="card"><div class="muted" style="margin-bottom:10px">${t ? `<b style="color:${t.color}">${esc(t.name)}</b> liegt hinten und wählt gerade am Handy.` : 'Keine Teams: du wählst.'} Du kannst auch selbst wählen:</div>
+      <div class="row">${cp.options.filter(o => !o.used).map(o => `<button data-cat="${o.k}">${esc(o.name)}</button>`).join('')}</div></div></section>`;
+  }
   if (S.phase === 'awards') h += `<section><h3>Auszeichnungen</h3><div class="card">${(S.awards || []).map((a, k) => `<div class="ans" style="${k < S.awardStep ? '' : 'opacity:.45'}"><div class="who"><b>${k < S.awardStep ? '✓ ' : ''}${esc(a.de)}</b><span>${esc(a.teams.map(id => (tm()[id] || {}).name).join(' & '))} · ${a.value}</span></div></div>`).join('') || '<div class="muted">Keine Auszeichnungen (zu wenig Spieldaten)</div>'}<div class="muted" style="margin-top:8px">„Weiter“ deckt die nächste Auszeichnung auf, danach kommt das Finale.</div></div></section>`;
   if (S.phase === 'final' && S.hasFinale && !S.finale) {
     const top = [...S.teams].sort((a, b) => b.score - a.score); const mx = top.length ? top[0].score : 0; const who = top.filter(t => t.score === mx).map(t => t.name).join(' & ');
@@ -326,6 +331,7 @@ function bind() {
   });
   document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => act('adjust', { team: b.dataset.adj, delta: +b.dataset.d }));
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const k = 'rm' + b.dataset.rm; if (armed[k]) { armed[k] = false; act('remove', { team: b.dataset.rm }); } else arm(k); });
+  document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => act('catPick', { k: +b.dataset.cat }));
   document.querySelectorAll('[data-fin]').forEach(b => b.onclick = () => { if (armed.fin) { armed.fin = false; act('finaleStart'); } else arm('fin'); });
   document.querySelectorAll('[data-finabort]').forEach(b => b.onclick = () => { if (armed.fa) { armed.fa = false; act('finaleAbort'); } else arm('fa'); });
   document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const k = b.dataset.new; if (armed[k]) { armed[k] = false; act('newgame', { keepTeams: k === 'keep' }); } else arm(k); });
@@ -362,7 +368,7 @@ function renderNav() {
   if (mid) { m.textContent = mid[0]; m.onclick = () => act(mid[1]); m.className = (mid[1] === 'reveal') ? 'ok' : ''; }
   let nl = 'Weiter ▶';
   if (S.phase === 'lobby') nl = 'Spiel starten ▶';
-  else if (S.phase === 'intro') nl = rd.type === 'board' ? 'Zur Tafel ▶' : 'Erste Frage ▶';
+  else if (S.phase === 'intro') nl = rd.type === 'board' ? 'Zur Tafel ▶' : rd.pick ? 'Kategorie wählen ▶' : 'Erste Frage ▶';
   else if (S.phase === 'item' && rd.type === 'board') nl = 'Zur Tafel ▶';
   else if (S.phase === 'item' && S.i === rd.n - 1) nl = rd.finale ? 'Sieger-Reveal ▶' : 'Punktestand ▶';
   else if (S.phase === 'board') nl = 'Runde beenden ▶';
@@ -370,6 +376,7 @@ function renderNav() {
   else if (S.phase === 'awards') nl = S.awardStep < (S.awards || []).length ? 'Nächste Auszeichnung ▶' : 'Finale ▶';
   else if (S.phase === 'final') nl = '🎉';
   else if (S.phase === 'champion') nl = '👑';
+  else if (S.phase === 'catpick') nl = 'Zufällig wählen ▶';
   n.textContent = nl; n.disabled = S.phase === 'final' || S.phase === 'champion';
   p.onclick = () => act('prev'); n.onclick = () => act('next');
 }
